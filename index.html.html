@@ -1,0 +1,3061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SourceIntel - Strategic Intelligence Engine</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        /* Flag emojis (🇨🇦 🇺🇸) render as actual flags on most modern systems.
+           If they don't display, they'll fallback to country codes (CA US).
+           For guaranteed flag images, we can upgrade to flagcdn.com later. */
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #faf8f5;
+            color: #33302e;
+            overflow-x: hidden;
+        }
+
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #faf8f5;
+            z-index: -2;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(212, 175, 55, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 48px rgba(212, 175, 55, 0.3);
+            border-color: rgba(212, 175, 55, 0.5);
+        }
+
+        .kpi-card {
+            background: white;
+            border: 2px solid #f0e6d6;
+            border-radius: 16px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
+            border-color: #d4af37;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-left: 8px;
+        }
+
+        .tag-fact {
+            background: rgba(16, 185, 129, 0.15);
+            color: #047857;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .tag-interpretation {
+            background: rgba(59, 130, 246, 0.15);
+            color: #1e40af;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .tag-assumption {
+            background: rgba(245, 158, 11, 0.15);
+            color: #b45309;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .chain {
+            background: rgba(212, 175, 55, 0.1);
+            border-left: 3px solid #d4af37;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            line-height: 1.8;
+            color: #33302e;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 0.5rem;
+            border-radius: 16px;
+            border: 2px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 0.875rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: #66635f;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #990f3d 0%, #7c0a2e 100%);
+            color: white;
+            box-shadow: 0 4px 20px rgba(153, 15, 61, 0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #990f3d 0%, #7c0a2e 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(153, 15, 61, 0.2);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(153, 15, 61, 0.4);
+        }
+
+        .btn-primary:disabled {
+            background: rgba(102, 99, 95, 0.3);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        select {
+            background: white;
+            border: 2px solid rgba(212, 175, 55, 0.2);
+            color: #33302e;
+            padding: 0.875rem 1rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        select:hover {
+            border-color: #d4af37;
+        }
+
+        select:disabled { opacity: 0.3; }
+        option { background: white; color: #33302e; }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .risk-card {
+            background: rgba(239, 68, 68, 0.05);
+            border-left: 4px solid #ef4444;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .polymarket-card {
+            background: white;
+            border: 2px solid #d4af37;
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(212, 175, 55, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #990f3d 0%, #7c0a2e 100%);
+            transition: width 1s ease;
+        }
+
+        /* Globe Variation 3 - Maximum Intelligence */
+        .globe-container {
+            position: fixed;
+            top: 25vh; /* Start at 25% from top */
+            right: 20px;
+            width: 80px;
+            height: 80px;
+            z-index: 1000;
+            animation: globe-float-zigzag 18s ease-in-out infinite;
+        }
+
+        @keyframes globe-float-zigzag {
+            /* Down phase: 0-9 seconds, zigzag down 50vh (25% to 75% = 50% of viewport) */
+            0% { 
+                transform: translate(0px, 0vh); 
+            }
+            12.5% { 
+                transform: translate(-10px, 12.5vh); 
+            }
+            25% { 
+                transform: translate(0px, 25vh); 
+            }
+            37.5% { 
+                transform: translate(10px, 37.5vh); 
+            }
+            50% { 
+                transform: translate(0px, 50vh); 
+            }
+            /* Up phase: 9-18 seconds, zigzag back up to start */
+            62.5% { 
+                transform: translate(-10px, 37.5vh); 
+            }
+            75% { 
+                transform: translate(0px, 25vh); 
+            }
+            87.5% { 
+                transform: translate(10px, 12.5vh); 
+            }
+            100% { 
+                transform: translate(0px, 0vh); 
+            }
+        }
+
+        .globe-v3 {
+            width: 80px;
+            height: 80px;
+            position: relative;
+        }
+
+        .globe-v3 .planet {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4a90e2 0%, #2e5f8a 100%);
+            box-shadow: 0 8px 24px rgba(74, 144, 226, 0.3);
+            position: relative;
+            animation: rotate-slow 30s linear infinite;
+        }
+
+        .globe-v3 .planet::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: 
+                radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3), transparent 40%),
+                linear-gradient(90deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+        }
+
+        .globe-v3 .orbit-outer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 130px;
+            height: 130px;
+            border: 1px dashed rgba(74, 144, 226, 0.15);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .globe-v3 .orbit-inner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 105px;
+            height: 105px;
+            border: 2px solid rgba(212, 175, 55, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .globe-v3 .sat-1 {
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            background: #d4af37;
+            border-radius: 50%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: orbit-outer 10s linear infinite;
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.8);
+        }
+
+        .globe-v3 .sat-2 {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #60a5fa;
+            border-radius: 50%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: orbit-inner 7s linear infinite reverse;
+            box-shadow: 0 0 10px rgba(96, 165, 250, 0.8);
+        }
+
+        .globe-v3 .ping {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #fbbf24;
+            border-radius: 50%;
+        }
+
+        .globe-v3 .ping-1 { 
+            top: 12px; 
+            left: 20px; 
+            animation: ping-intense 2.5s ease-out infinite;
+        }
+
+        .globe-v3 .ping-2 { 
+            top: 56px; 
+            left: 64px; 
+            animation: ping-intense 2.5s ease-out infinite 0.6s;
+        }
+
+        .globe-v3 .ping-3 { 
+            top: 32px; 
+            left: 8px; 
+            animation: ping-intense 2.5s ease-out infinite 1.2s;
+        }
+
+        .globe-v3 .ping-4 { 
+            top: 44px; 
+            left: 52px; 
+            animation: ping-intense 2.5s ease-out infinite 1.8s;
+        }
+
+        @keyframes rotate-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes orbit-outer {
+            from { transform: translateX(-50%) rotate(0deg) translateX(65px) rotate(0deg); }
+            to { transform: translateX(-50%) rotate(360deg) translateX(65px) rotate(-360deg); }
+        }
+
+        @keyframes orbit-inner {
+            from { transform: translateX(-50%) rotate(0deg) translateX(52.5px) rotate(0deg); }
+            to { transform: translateX(-50%) rotate(360deg) translateX(52.5px) rotate(-360deg); }
+        }
+
+        @keyframes ping-intense {
+            0% { opacity: 0; transform: scale(0); }
+            10% { opacity: 1; transform: scale(1); }
+            90% { opacity: 0.9; transform: scale(1.2); }
+            100% { opacity: 0; transform: scale(2); }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    
+    <!-- Globe Animation - Variation 3 -->
+    <div class="globe-container">
+        <div class="globe-v3">
+            <div class="planet">
+                <div class="ping ping-1"></div>
+                <div class="ping ping-2"></div>
+                <div class="ping ping-3"></div>
+                <div class="ping ping-4"></div>
+            </div>
+            <div class="orbit-outer">
+                <div class="sat-1"></div>
+            </div>
+            <div class="orbit-inner">
+                <div class="sat-2"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="app"></div>
+
+    <script>
+        let state = {
+            apiKey: '',
+            showSetup: true,
+            activeTab: 'report',
+            sku: {category: '', subcategory: '', brand: '', product: '', location: ''},
+            customPrompt: '',
+            dedication: {name: '', designation: '', organization: ''},
+            analyzing: false,
+            stage: '',
+            agentProgress: { agent1: 'pending', agent2: 'pending', agent3: 'pending' },
+            result: null,
+            history: [],
+            showHowItWorks: false,
+            showAbout: false
+        };
+
+        const skuData = {
+            "Grocery": {
+                "Tea & Coffee": {
+                    "Nestle": {
+                        "Nescafe Gold Instant Freeze-Dried": ["50g", "100g", "200g"],
+                        "Nescafe Gold Instant Powder": ["100g", "200g"],
+                        "Nescafe Classic Instant Granules": ["100g", "200g", "400g"],
+                        "Nescafe Decaf Instant": ["100g", "200g"]
+                    },
+                    "Folgers": {
+                        "Classic Roast Ground Coffee": ["300g", "920g", "1.36kg"],
+                        "Black Silk Ground Coffee": ["300g", "920g"],
+                        "1850 Medium Roast": ["340g", "680g"]
+                    },
+                    "Tetley": {
+                        "Black Tea Bags": ["72 Bags", "144 Bags", "216 Bags"],
+                        "Green Tea Bags": ["20 Bags", "40 Bags", "80 Bags"],
+                        "Earl Grey Tea": ["72 Bags", "144 Bags"]
+                    },
+                    "Lipton": {
+                        "Yellow Label Tea Bags": ["100 Bags", "200 Bags"],
+                        "Green Tea Bags": ["25 Bags", "50 Bags", "100 Bags"]
+                    },
+                    "Starbucks": {
+                        "Pike Place Roast": ["340g", "793g"],
+                        "French Roast": ["340g", "793g"],
+                        "Blonde Roast": ["340g"]
+                    },
+                    "Tim Hortons": {
+                        "Original Blend": ["300g", "930g"],
+                        "Dark Roast": ["300g", "930g"]
+                    }
+                },
+                "Dairy & Eggs": {
+                    "Lactantia": {
+                        "Whole Milk": ["1L", "2L", "4L"],
+                        "2% Milk": ["1L", "2L", "4L"],
+                        "Skim Milk": ["1L", "2L", "4L"],
+                        "Butter": ["454g", "1kg"]
+                    },
+                    "Beatrice": {
+                        "Whole Milk": ["1L", "2L", "4L"],
+                        "Chocolate Milk": ["1L", "2L"],
+                        "Whipping Cream": ["473ml", "1L"]
+                    },
+                    "Black Diamond": {
+                        "Medium Cheddar": ["400g", "600g", "900g"],
+                        "Old Cheddar": ["400g", "600g", "900g"],
+                        "Marble Cheddar": ["400g", "600g"]
+                    },
+                    "Saputo": {
+                        "Mozzarella Cheese": ["340g", "500g"],
+                        "Parmesan Cheese": ["200g", "340g"]
+                    },
+                    "Gay Lea": {
+                        "Butter": ["454g", "908g"],
+                        "Sour Cream": ["250ml", "500ml"]
+                    },
+                    "Great Value": {
+                        "Large Eggs": ["12 count", "18 count", "30 count"],
+                        "Whole Milk": ["1L", "2L", "4L"]
+                    }
+                },
+                "Meat & Seafood": {
+                    "Maple Leaf": {
+                        "Natural Selections Chicken Breast": ["900g"],
+                        "Bacon": ["375g", "500g"],
+                        "Deli Ham": ["175g", "375g"]
+                    },
+                    "Schneiders": {
+                        "Smokies": ["375g", "900g"],
+                        "Bologna": ["175g", "450g"]
+                    },
+                    "High Liner": {
+                        "Breaded Haddock": ["700g"],
+                        "Fish Sticks": ["700g"]
+                    }
+                },
+                "Frozen Foods": {
+                    "McCain": {
+                        "French Fries": ["650g", "1.36kg"],
+                        "Superfries": ["650g", "1.36kg"],
+                        "Pizza Pockets": ["4-Pack", "8-Pack"]
+                    },
+                    "Cavendish": {
+                        "Classic Cut Fries": ["1kg", "2kg"],
+                        "Crispy Straight Cut": ["1kg"]
+                    },
+                    "Dr. Oetker": {
+                        "Ristorante Pizza": ["340g", "390g"],
+                        "Casa Di Mama Pizza": ["350g"]
+                    },
+                    "Stouffer's": {
+                        "Lasagna": ["283g", "1.02kg"],
+                        "Mac & Cheese": ["340g"]
+                    },
+                    "Ben & Jerry's": {
+                        "Chocolate Fudge Brownie": ["473ml"],
+                        "Half Baked": ["473ml"],
+                        "Cherry Garcia": ["473ml"]
+                    }
+                },
+                "Bakery": {
+                    "Wonder": {
+                        "White Bread": ["570g", "675g"],
+                        "Whole Wheat Bread": ["570g", "675g"]
+                    },
+                    "Dempster's": {
+                        "100% Whole Wheat": ["600g"],
+                        "White Bread": ["600g"],
+                        "Bagels": ["6-Pack"]
+                    },
+                    "Villaggio": {
+                        "Artesano Bread": ["675g"]
+                    }
+                },
+                "Canned Goods": {
+                    "Campbell's": {
+                        "Tomato Soup": ["284ml", "540ml"],
+                        "Chicken Noodle Soup": ["284ml", "540ml"],
+                        "Cream of Mushroom": ["284ml", "540ml"]
+                    },
+                    "Heinz": {
+                        "Baked Beans": ["398ml", "796ml"],
+                        "Tomato Soup": ["284ml"]
+                    },
+                    "Del Monte": {
+                        "Corn Kernels": ["341ml", "398ml"],
+                        "Green Beans": ["398ml"],
+                        "Diced Tomatoes": ["796ml"]
+                    },
+                    "Aylmer": {
+                        "Diced Tomatoes": ["540ml", "796ml"],
+                        "Tomato Sauce": ["213ml", "398ml"]
+                    }
+                },
+                "Snacks & Chips": {
+                    "Lays": {
+                        "Classic": ["40g", "180g", "255g"],
+                        "BBQ": ["40g", "180g", "255g"],
+                        "Salt & Vinegar": ["40g", "180g", "255g"],
+                        "Sour Cream & Onion": ["180g", "255g"]
+                    },
+                    "Doritos": {
+                        "Nacho Cheese": ["230g", "310g"],
+                        "Cool Ranch": ["230g", "310g"]
+                    },
+                    "Ruffles": {
+                        "Original": ["200g", "270g"],
+                        "All Dressed": ["200g", "270g"]
+                    },
+                    "Pringles": {
+                        "Original": ["156g"],
+                        "Sour Cream & Onion": ["156g"],
+                        "BBQ": ["156g"]
+                    },
+                    "Oreo": {
+                        "Original": ["303g", "525g"],
+                        "Double Stuf": ["303g"]
+                    },
+                    "Christie": {
+                        "Wheat Thins": ["200g", "350g"],
+                        "Ritz Crackers": ["200g", "450g"]
+                    }
+                },
+                "Breakfast Cereals": {
+                    "Kellogg's": {
+                        "Corn Flakes": ["440g", "725g"],
+                        "Frosted Flakes": ["440g", "725g"],
+                        "Rice Krispies": ["345g", "610g"],
+                        "Special K": ["330g", "550g"]
+                    },
+                    "General Mills": {
+                        "Cheerios": ["292g", "530g"],
+                        "Honey Nut Cheerios": ["292g", "530g"],
+                        "Lucky Charms": ["311g"]
+                    },
+                    "Quaker": {
+                        "Oats": ["1kg", "2kg"],
+                        "Instant Oatmeal": ["10-Pack", "20-Pack"],
+                        "Life Cereal": ["365g"]
+                    },
+                    "Post": {
+                        "Shreddies": ["550g"],
+                        "Honeycomb": ["400g"]
+                    }
+                },
+                "Condiments & Sauces": {
+                    "Heinz": {
+                        "Ketchup": ["750ml", "1L", "1.25L"],
+                        "Mustard": ["375ml", "500ml"]
+                    },
+                    "French's": {
+                        "Yellow Mustard": ["325ml", "500ml"],
+                        "Crispy Fried Onions": ["170g"]
+                    },
+                    "Kraft": {
+                        "Mayo": ["890ml", "1.42L"],
+                        "Miracle Whip": ["890ml"],
+                        "BBQ Sauce": ["455ml"]
+                    },
+                    "Hellmann's": {
+                        "Mayonnaise": ["890ml", "1.42L"],
+                        "Real Mayo": ["473ml"]
+                    },
+                    "Club House": {
+                        "Black Pepper": ["100g"],
+                        "Garlic Powder": ["155g"],
+                        "Italian Seasoning": ["75g"]
+                    }
+                },
+                "Pasta & Rice": {
+                    "Barilla": {
+                        "Spaghetti": ["410g", "900g"],
+                        "Penne": ["410g", "900g"],
+                        "Lasagna": ["375g"]
+                    },
+                    "Catelli": {
+                        "Spaghetti": ["900g"],
+                        "Macaroni": ["900g"]
+                    },
+                    "Uncle Ben's": {
+                        "Long Grain Rice": ["900g", "2kg"],
+                        "Basmati Rice": ["900g"]
+                    },
+                    "Minute Rice": {
+                        "White Rice": ["1.4kg"],
+                        "Brown Rice": ["1kg"]
+                    }
+                },
+                "Soft Drinks": {
+                    "Coca-Cola": {
+                        "Coke Classic": ["355ml", "500ml", "2L", "12-Pack", "24-Pack"],
+                        "Diet Coke": ["355ml", "2L", "12-Pack"],
+                        "Coke Zero": ["355ml", "2L", "12-Pack"]
+                    },
+                    "Pepsi": {
+                        "Pepsi Cola": ["355ml", "2L", "12-Pack", "24-Pack"],
+                        "Diet Pepsi": ["355ml", "2L", "12-Pack"],
+                        "Pepsi Zero": ["355ml", "2L"]
+                    },
+                    "Canada Dry": {
+                        "Ginger Ale": ["355ml", "2L", "12-Pack"],
+                        "Club Soda": ["355ml", "2L"]
+                    },
+                    "Sprite": {
+                        "Lemon-Lime": ["355ml", "2L", "12-Pack"]
+                    }
+                },
+                "Bottled Water": {
+                    "Nestle": {
+                        "Pure Life Water": ["500ml", "1L", "24-Pack", "35-Pack"],
+                        "Perrier": ["330ml", "750ml", "6-Pack"]
+                    },
+                    "Dasani": {
+                        "Purified Water": ["591ml", "24-Pack"]
+                    },
+                    "Great Value": {
+                        "Spring Water": ["500ml 24-Pack", "1L 12-Pack"]
+                    }
+                },
+                "Baking Supplies": {
+                    "Robin Hood": {
+                        "All-Purpose Flour": ["1kg", "2.5kg", "5kg", "10kg"],
+                        "Bread Flour": ["1kg", "2.5kg", "5kg"],
+                        "Whole Wheat Flour": ["2.5kg"]
+                    },
+                    "Rogers": {
+                        "White Sugar": ["1kg", "2kg", "4kg", "10kg"],
+                        "Brown Sugar": ["1kg", "2kg", "4kg"],
+                        "Icing Sugar": ["1kg"]
+                    },
+                    "Redpath": {
+                        "Granulated Sugar": ["2kg", "4kg"],
+                        "Brown Sugar": ["1kg", "2kg"]
+                    },
+                    "Magic": {
+                        "Baking Powder": ["225g", "450g"],
+                        "Baking Soda": ["500g"]
+                    },
+                    "Fleischmann's": {
+                        "Active Dry Yeast": ["3-Pack", "8g x 3"]
+                    }
+                },
+                "Organic & Natural": {
+                    "Nature's Path": {
+                        "Organic Cereal": ["325g"],
+                        "Granola": ["325g"]
+                    },
+                    "Organic Meadow": {
+                        "Organic Milk": ["1L", "2L"],
+                        "Organic Butter": ["250g"]
+                    },
+                    "PC Organics": {
+                        "Pasta": ["454g"],
+                        "Tomato Sauce": ["650ml"]
+                    }
+                }
+            },
+            "Household": {
+                "Laundry Care": {
+                    "Tide": {
+                        "Liquid Detergent": ["1.47L", "2.95L", "4.43L", "5.91L"],
+                        "Pods": ["32ct", "72ct", "96ct"],
+                        "Free & Gentle": ["1.47L", "2.95L"]
+                    },
+                    "Gain": {
+                        "Liquid Detergent": ["1.47L", "2.95L"],
+                        "Flings Pods": ["35ct", "72ct"]
+                    },
+                    "Downy": {
+                        "Fabric Softener": ["1.53L", "3.06L"],
+                        "Unstopables": ["422g", "570g"]
+                    },
+                    "Purex": {
+                        "Liquid Detergent": ["1.47L", "2.95L"],
+                        "Free & Clear": ["1.47L"]
+                    },
+                    "Clorox": {
+                        "Bleach": ["1.89L", "3.78L"],
+                        "Splash-Less Bleach": ["1.89L"]
+                    }
+                },
+                "Cleaning Supplies": {
+                    "Lysol": {
+                        "Disinfectant Spray": ["350g", "539g"],
+                        "All Purpose Cleaner": ["650ml", "950ml"],
+                        "Bathroom Cleaner": ["650ml"]
+                    },
+                    "Mr. Clean": {
+                        "All Purpose Cleaner": ["1.33L"],
+                        "Magic Eraser": ["2-Pack", "4-Pack", "8-Pack"]
+                    },
+                    "Windex": {
+                        "Glass Cleaner": ["765ml", "950ml"],
+                        "Vinegar Cleaner": ["765ml"]
+                    },
+                    "Pine-Sol": {
+                        "All Purpose Cleaner": ["1.41L", "2.83L"]
+                    },
+                    "Vim": {
+                        "Cream Cleanser": ["400ml", "650ml"]
+                    },
+                    "Swiffer": {
+                        "WetJet Refills": ["12-Pack", "24-Pack"],
+                        "Duster Refills": ["10-Pack"]
+                    }
+                },
+                "Paper Products": {
+                    "Charmin": {
+                        "Ultra Soft": ["12 Rolls", "24 Rolls", "36 Rolls"],
+                        "Ultra Strong": ["12 Rolls", "24 Rolls"]
+                    },
+                    "Royale": {
+                        "Bathroom Tissue": ["12 Rolls", "24 Rolls", "30 Rolls"],
+                        "Paper Towels": ["6 Rolls", "12 Rolls"]
+                    },
+                    "Bounty": {
+                        "Paper Towels": ["8 Rolls", "12 Rolls"],
+                        "Select-A-Size": ["6 Rolls", "12 Rolls"]
+                    },
+                    "Kleenex": {
+                        "Facial Tissue": ["3-Pack", "6-Pack"],
+                        "Ultra Soft": ["4-Pack"]
+                    },
+                    "Scotties": {
+                        "Facial Tissue": ["6-Pack", "18-Pack"]
+                    }
+                },
+                "Dish Care": {
+                    "Dawn": {
+                        "Dish Soap": ["532ml", "638ml", "975ml"],
+                        "Ultra": ["532ml"]
+                    },
+                    "Palmolive": {
+                        "Dish Liquid": ["591ml", "828ml"],
+                        "Ultra Strength": ["591ml"]
+                    },
+                    "Cascade": {
+                        "Dishwasher Pods": ["52ct", "78ct", "105ct"],
+                        "Gel": ["1.18L"]
+                    },
+                    "Finish": {
+                        "Powerball Tabs": ["64ct", "90ct"],
+                        "Jet-Dry Rinse Aid": ["621ml"]
+                    }
+                },
+                "Trash & Storage": {
+                    "Glad": {
+                        "Kitchen Bags": ["40ct", "60ct", "80ct"],
+                        "ForceFlex": ["50ct", "70ct"],
+                        "Food Storage Bags": ["50ct", "90ct"]
+                    },
+                    "Ziploc": {
+                        "Sandwich Bags": ["50ct", "100ct"],
+                        "Freezer Bags": ["40ct", "80ct"],
+                        "Storage Containers": ["4-Pack"]
+                    },
+                    "Great Value": {
+                        "Kitchen Bags": ["50ct", "80ct"]
+                    }
+                },
+                "Air Care": {
+                    "Febreze": {
+                        "Air Freshener": ["250g", "370g"],
+                        "Fabric Refresher": ["800ml"]
+                    },
+                    "Glade": {
+                        "Automatic Spray Refill": ["175ml"],
+                        "PlugIns Refills": ["2-Pack"]
+                    },
+                    "Air Wick": {
+                        "Scented Oil Refills": ["2-Pack", "5-Pack"]
+                    }
+                },
+                "Batteries": {
+                    "Duracell": {
+                        "AA Batteries": ["8-Pack", "16-Pack", "24-Pack"],
+                        "AAA Batteries": ["8-Pack", "16-Pack"]
+                    },
+                    "Energizer": {
+                        "AA Batteries": ["8-Pack", "24-Pack"],
+                        "AAA Batteries": ["8-Pack"]
+                    }
+                },
+                "Light Bulbs": {
+                    "Philips": {
+                        "LED 60W": ["4-Pack"],
+                        "LED 100W": ["2-Pack"]
+                    },
+                    "GE": {
+                        "LED Soft White": ["4-Pack"],
+                        "CFL 60W": ["4-Pack"]
+                    }
+                }
+            },
+            "Personal Care": {
+                "Hair Care": {
+                    "Pantene": {
+                        "Pro-V Shampoo": ["375ml", "750ml", "1L"],
+                        "Pro-V Conditioner": ["375ml", "750ml"],
+                        "Hair Spray": ["311g"]
+                    },
+                    "Head & Shoulders": {
+                        "Anti-Dandruff Shampoo": ["400ml", "750ml"],
+                        "2-in-1": ["400ml"]
+                    },
+                    "Herbal Essences": {
+                        "Shampoo": ["400ml", "700ml"],
+                        "Conditioner": ["400ml", "700ml"]
+                    },
+                    "TRESemmé": {
+                        "Shampoo": ["739ml", "828ml"],
+                        "Conditioner": ["739ml"]
+                    },
+                    "Dove": {
+                        "Shampoo": ["355ml", "650ml"],
+                        "Conditioner": ["355ml", "650ml"]
+                    },
+                    "L'Oréal": {
+                        "Elvive Shampoo": ["385ml"],
+                        "Elvive Conditioner": ["385ml"]
+                    }
+                },
+                "Oral Care": {
+                    "Colgate": {
+                        "Total Toothpaste": ["120ml", "170ml", "220ml"],
+                        "Max Fresh": ["150ml"],
+                        "Toothbrush": ["2-Pack", "4-Pack"]
+                    },
+                    "Crest": {
+                        "3D White": ["116g", "175ml"],
+                        "Pro-Health": ["144g"],
+                        "Toothbrush": ["2-Pack"]
+                    },
+                    "Listerine": {
+                        "Cool Mint": ["500ml", "1L", "1.5L"],
+                        "Total Care": ["1L"]
+                    },
+                    "Oral-B": {
+                        "Toothbrush": ["2-Pack", "3-Pack"],
+                        "Glide Floss": ["40m", "54.8m"]
+                    },
+                    "Sensodyne": {
+                        "Pronamel": ["75ml", "100ml"],
+                        "Sensitivity": ["100ml"]
+                    }
+                },
+                "Body Wash & Soap": {
+                    "Dove": {
+                        "Body Wash": ["354ml", "591ml", "709ml"],
+                        "Beauty Bar": ["4-Pack", "8-Pack", "12-Pack"]
+                    },
+                    "Irish Spring": {
+                        "Body Wash": ["532ml"],
+                        "Bar Soap": ["8-Pack", "12-Pack"]
+                    },
+                    "Olay": {
+                        "Body Wash": ["650ml", "887ml"],
+                        "Bar Soap": ["8-Pack"]
+                    },
+                    "Dial": {
+                        "Body Wash": ["473ml", "946ml"],
+                        "Antibacterial Bar": ["8-Pack"]
+                    },
+                    "Ivory": {
+                        "Bar Soap": ["10-Pack", "16-Pack"]
+                    }
+                },
+                "Deodorant": {
+                    "Degree": {
+                        "Men's Antiperspirant": ["76g", "85g"],
+                        "Women's Antiperspirant": ["74g"]
+                    },
+                    "Dove": {
+                        "Men's Deodorant": ["76g"],
+                        "Women's Deodorant": ["74g"]
+                    },
+                    "Secret": {
+                        "Antiperspirant": ["73g", "107g"]
+                    },
+                    "Old Spice": {
+                        "High Endurance": ["85g"],
+                        "Swagger": ["73g"]
+                    },
+                    "Axe": {
+                        "Deodorant Stick": ["85g"],
+                        "Body Spray": ["150ml"]
+                    }
+                },
+                "Skincare": {
+                    "Nivea": {
+                        "Body Lotion": ["400ml", "625ml"],
+                        "Hand Cream": ["100ml"]
+                    },
+                    "Aveeno": {
+                        "Daily Moisturizing Lotion": ["354ml", "532ml"],
+                        "Stress Relief Lotion": ["354ml"]
+                    },
+                    "Neutrogena": {
+                        "Hydro Boost": ["50ml"],
+                        "Norwegian Formula": ["250ml"]
+                    },
+                    "Lubriderm": {
+                        "Daily Moisture": ["473ml", "709ml"]
+                    },
+                    "Vaseline": {
+                        "Intensive Care": ["400ml", "600ml"],
+                        "Petroleum Jelly": ["100g", "250g"]
+                    }
+                },
+                "Shaving & Grooming": {
+                    "Gillette": {
+                        "Fusion5 Razor": ["1ct + 2 Cartridges"],
+                        "Mach3 Cartridges": ["4-Pack", "8-Pack"],
+                        "Shave Gel": ["200ml", "340ml"]
+                    },
+                    "Schick": {
+                        "Hydro 5 Razor": ["1ct + 2 Cartridges"],
+                        "Quattro Cartridges": ["4-Pack"]
+                    },
+                    "Barbasol": {
+                        "Shaving Cream": ["283g", "369g"]
+                    },
+                    "Venus": {
+                        "Women's Razor": ["1ct + 2 Cartridges"],
+                        "Cartridges": ["4-Pack", "8-Pack"]
+                    }
+                },
+                "Feminine Care": {
+                    "Always": {
+                        "Pads Regular": ["36ct", "54ct"],
+                        "Infinity": ["32ct", "48ct"],
+                        "Liners": ["92ct", "162ct"]
+                    },
+                    "Tampax": {
+                        "Pearl Tampons": ["36ct", "54ct"],
+                        "Radiant": ["32ct"]
+                    },
+                    "U by Kotex": {
+                        "Pads": ["34ct", "42ct"],
+                        "Tampons": ["36ct"]
+                    }
+                },
+                "Baby Care": {
+                    "Pampers": {
+                        "Swaddlers Diapers": ["Size 1", "Size 2", "Size 3"],
+                        "Baby Wipes": ["504ct", "864ct"]
+                    },
+                    "Huggies": {
+                        "Little Snugglers": ["Size 1", "Size 2"],
+                        "Natural Care Wipes": ["560ct"]
+                    },
+                    "Johnson's": {
+                        "Baby Shampoo": ["400ml", "591ml"],
+                        "Baby Lotion": ["400ml", "591ml"]
+                    }
+                },
+                "Vitamins & Supplements": {
+                    "Centrum": {
+                        "Multivitamin": ["130ct", "200ct"],
+                        "Select 50+": ["125ct"]
+                    },
+                    "Jamieson": {
+                        "Vitamin D": ["240ct"],
+                        "Vitamin C": ["120ct"],
+                        "Omega-3": ["200ct"]
+                    },
+                    "Nature Made": {
+                        "Multivitamin": ["130ct"],
+                        "Vitamin D3": ["220ct"]
+                    }
+                }
+            },
+            "⚙️ Custom Industry": {
+                "Energy": {
+                    "Nuclear": {
+                        "Cameco": {
+                            "Enriched Uranium Fuel Assemblies (UO2)": ["CANDU Spec", "PWR Spec", "BWR Spec"],
+                            "Natural Uranium Concentrate (U3O8)": ["Yellowcake - Drum", "Yellowcake - Bulk"]
+                        },
+                        "Westinghouse": {
+                            "AP1000 Fuel Assemblies": ["17x17 Design"],
+                            "Control Rod Assemblies": ["Full Length", "Part Length"]
+                        },
+                        "Orano": {
+                            "MOX Fuel Assemblies": ["Pressurized Water Reactor"],
+                            "Spent Fuel Reprocessing Services": ["Contract Basis"]
+                        },
+                        "GE Hitachi": {
+                            "BWR Fuel Bundles": ["GE14 Design"],
+                            "Reactor Vessel Components": ["Custom Engineering"]
+                        }
+                    },
+                    "Solar": {
+                        "First Solar": {
+                            "CdTe Thin Film Modules": ["Series 6", "Series 7"],
+                            "Utility-Scale Inverters": ["3.6MW", "4.4MW"]
+                        },
+                        "Canadian Solar": {
+                            "Monocrystalline PERC Panels": ["400W", "550W", "600W"],
+                            "Bifacial Modules": ["450W", "500W"]
+                        },
+                        "Trina Solar": {
+                            "Vertex Modules": ["500W", "600W", "670W"],
+                            "Tracker Systems": ["Single-Axis", "Dual-Axis"]
+                        },
+                        "SMA Solar": {
+                            "Central Inverters": ["2.5MW", "4.6MW"],
+                            "String Inverters": ["50kW", "110kW"]
+                        },
+                        "Enphase": {
+                            "Microinverters": ["IQ8 Series", "IQ8+ Series"],
+                            "Energy Storage Systems": ["3.3kWh", "10kWh"]
+                        }
+                    },
+                    "Wind": {
+                        "Vestas": {
+                            "V150 Turbine Nacelles": ["4.2MW", "5.6MW"],
+                            "Offshore Turbine Blades": ["80m", "115m"]
+                        },
+                        "Siemens Gamesa": {
+                            "SG 14-222 DD Offshore Turbines": ["14MW", "15MW"],
+                            "Onshore Gearboxes": ["3MW", "5MW"]
+                        },
+                        "GE Renewable Energy": {
+                            "Haliade-X Offshore Turbines": ["12MW", "13MW", "14MW"],
+                            "Cypress Onshore Platform": ["5.3MW", "6.0MW"]
+                        },
+                        "LM Wind Power": {
+                            "Turbine Blades": ["75m", "107m"],
+                            "Blade Coatings & Adhesives": ["Contract Basis"]
+                        }
+                    },
+                    "Oil & Gas": {
+                        "Baker Hughes": {
+                            "Subsea Trees & Manifolds": ["Custom Design"],
+                            "Wellhead Systems": ["Surface", "Subsea"]
+                        },
+                        "Schlumberger": {
+                            "Drilling Fluid Systems": ["Water-Based", "Oil-Based"],
+                            "Wireline Logging Tools": ["Resistivity", "Acoustic"]
+                        },
+                        "Halliburton": {
+                            "Hydraulic Fracturing Chemicals": ["SlickWater", "Crosslinked Gel"],
+                            "Cementing Services": ["Primary", "Remedial"]
+                        },
+                        "TechnipFMC": {
+                            "Subsea Production Systems": ["Wet Christmas Tree", "Manifolds"],
+                            "Flexible Pipe Systems": ["Dynamic Riser", "Static Flowline"]
+                        }
+                    }
+                },
+                "Manufacturing": {
+                    "Automation": {
+                        "ABB": {
+                            "Industrial Robots": ["IRB 6700", "IRB 7600"],
+                            "Variable Frequency Drives": ["ACS880", "ACH580"]
+                        },
+                        "Fanuc": {
+                            "CNC Controllers": ["Series 30i", "Series 31i"],
+                            "Collaborative Robots": ["CR-7iA", "CR-15iA"]
+                        },
+                        "KUKA": {
+                            "Heavy-Duty Robots": ["KR 1000 Titan", "KR 500"],
+                            "Welding Robots": ["KR Quantec"]
+                        },
+                        "Siemens": {
+                            "SIMATIC PLCs": ["S7-1200", "S7-1500"],
+                            "Industrial PCs": ["SIMATIC IPC627", "IPC847"]
+                        },
+                        "Rockwell": {
+                            "Allen-Bradley PLCs": ["ControlLogix", "CompactLogix"],
+                            "PowerFlex Drives": ["525", "755"]
+                        }
+                    },
+                    "Raw Materials": {
+                        "ArcelorMittal": {
+                            "Hot Rolled Steel Coils": ["ASTM A36", "ASTM A572"],
+                            "Cold Rolled Steel": ["CR3", "CR4"]
+                        },
+                        "Nucor": {
+                            "Rebar Steel": ["Grade 60", "Grade 75"],
+                            "Structural Steel Beams": ["W-Shapes", "I-Beams"]
+                        },
+                        "Alcoa": {
+                            "Aluminum Ingots": ["6061-T6", "7075-T6"],
+                            "Aluminum Sheets": ["5052-H32", "6061-T6"]
+                        },
+                        "Rio Tinto": {
+                            "Copper Cathodes": ["Grade A", "LME Registered"],
+                            "Iron Ore Pellets": ["66% Fe", "68% Fe"]
+                        },
+                        "Lynas": {
+                            "Neodymium Oxide": ["99.5% Purity", "99.9% Purity"],
+                            "Praseodymium Oxide": ["99.5% Purity"]
+                        }
+                    }
+                },
+                "Semiconductors": {
+                    "Fabrication": {
+                        "ASML": {
+                            "EUV Lithography Systems": ["NXE:3600D", "NXE:3800E"],
+                            "DUV Immersion Scanners": ["TWINSCAN NXT:2100i"]
+                        },
+                        "Applied Materials": {
+                            "Chemical Vapor Deposition Tools": ["Centura", "Producer"],
+                            "Etch Systems": ["Vantex", "Reflexion"]
+                        },
+                        "Tokyo Electron": {
+                            "Plasma Etch Equipment": ["Tactras", "Vigus"],
+                            "Coating & Developing Systems": ["CLEAN TRACK LITHIUS Pro-i"]
+                        },
+                        "KLA": {
+                            "Defect Inspection Systems": ["Surfscan SP7", "eDR7380"],
+                            "Metrology Tools": ["Archer", "8 Series"]
+                        },
+                        "Lam Research": {
+                            "Dielectric Etch Systems": ["Flex", "Kiyo"],
+                            "Deposition Equipment": ["ALTUS", "SABRE"]
+                        }
+                    },
+                    "Materials": {
+                        "Shin-Etsu": {
+                            "Silicon Wafers": ["300mm Prime", "200mm"],
+                            "High Purity Polysilicon": ["Electronic Grade"]
+                        },
+                        "SUMCO": {
+                            "300mm Silicon Wafers": ["Polished", "Epitaxial"],
+                            "SOI Wafers": ["200mm", "300mm"]
+                        },
+                        "DuPont": {
+                            "Photoresists": ["ArF Immersion", "EUV"],
+                            "CMP Slurries": ["Oxide Polish", "Copper Polish"]
+                        },
+                        "JSR": {
+                            "EUV Photoresists": ["High-Sensitivity"],
+                            "Coating Materials": ["Anti-Reflective"]
+                        }
+                    }
+                },
+                "Pharmaceuticals": {
+                    "API": {
+                        "Lonza": {
+                            "Mammalian Cell Culture Media": ["CHO", "HEK293"],
+                            "Contract API Manufacturing": ["GMP Certified"]
+                        },
+                        "Catalent": {
+                            "Oral Solid Dose Manufacturing": ["Tablets", "Capsules"],
+                            "Biologics Fill-Finish": ["Pre-Filled Syringes", "Vials"]
+                        },
+                        "Siegfried": {
+                            "Active Pharmaceutical Ingredients": ["Small Molecules"],
+                            "Drug Product Manufacturing": ["Sterile Injectable"]
+                        },
+                        "Hovione": {
+                            "API Development & Manufacturing": ["NCE", "Generic"],
+                            "Spray Dried Dispersions": ["Amorphous Formulations"]
+                        },
+                        "Cambrex": {
+                            "Small Molecule APIs": ["Oncology", "CNS"],
+                            "Controlled Substances": ["DEA Schedule II-V"]
+                        }
+                    },
+                    "Excipients": {
+                        "BASF": {
+                            "Microcrystalline Cellulose": ["Avicel PH-101", "PH-102"],
+                            "Coating Polymers": ["Kollicoat", "Kollidon"]
+                        },
+                        "Evonik": {
+                            "Crospovidone": ["Kollidon CL", "CL-SF"],
+                            "Lipid Excipients": ["Phospholipon", "Precirol"]
+                        },
+                        "Dow": {
+                            "HPMC": ["Methocel E5", "K100M"],
+                            "Ethylcellulose": ["ETHOCEL"]
+                        }
+                    }
+                },
+                "Automotive": {
+                    "EV Components": {
+                        "CATL": {
+                            "Lithium-Ion Battery Cells": ["LFP - 280Ah", "NCM - 180Ah"],
+                            "Battery Modules": ["CTP 3.0"]
+                        },
+                        "LG Energy Solution": {
+                            "Pouch Cells": ["NCM811", "NCMA"],
+                            "Cylindrical Cells": ["21700", "4680"]
+                        },
+                        "BYD": {
+                            "Blade Battery Cells": ["LFP"],
+                            "Battery Management Systems": ["Integrated BMS"]
+                        },
+                        "Bosch": {
+                            "Electric Drive Motors": ["eAxle Systems"],
+                            "Power Electronics": ["Inverters", "DC-DC Converters"]
+                        },
+                        "ZF": {
+                            "EV Transmissions": ["2-Speed", "Single-Speed"],
+                            "Electric Axle Drives": ["Front", "Rear", "AWD"]
+                        }
+                    },
+                    "Powertrain": {
+                        "Cummins": {
+                            "Diesel Engines": ["B6.7", "X15"],
+                            "Turbochargers": ["Holset HE400", "HE500"]
+                        },
+                        "Denso": {
+                            "Fuel Injection Systems": ["Common Rail", "GDI"],
+                            "Alternators & Starters": ["12V", "24V"]
+                        },
+                        "Aisin": {
+                            "Automatic Transmissions": ["8-Speed", "10-Speed"],
+                            "Manual Transmissions": ["5-Speed", "6-Speed"]
+                        },
+                        "Continental": {
+                            "Engine Control Units": ["Gasoline", "Diesel"],
+                            "Sensors": ["MAF", "O2", "Pressure"]
+                        }
+                    }
+                },
+                "Aerospace": {
+                    "Aircraft": {
+                        "Spirit AeroSystems": {
+                            "Fuselage Sections": ["737 MAX", "A350"],
+                            "Wing Structures": ["787 Fixed Wing"]
+                        },
+                        "Safran": {
+                            "LEAP Turbofan Engines": ["LEAP-1A", "LEAP-1B"],
+                            "Landing Gear Systems": ["Main", "Nose"]
+                        },
+                        "Rolls-Royce": {
+                            "Trent XWB Engines": ["Trent 7000", "Trent XWB-97"],
+                            "Engine Components": ["Turbine Blades", "Compressor Disks"]
+                        },
+                        "Honeywell": {
+                            "Auxiliary Power Units": ["131-9A", "131-9B"],
+                            "Avionics Systems": ["Flight Management", "Navigation"]
+                        },
+                        "Collins Aerospace": {
+                            "Flight Control Systems": ["Fly-by-Wire"],
+                            "Cockpit Displays": ["LCD", "HUD"]
+                        }
+                    },
+                    "Materials": {
+                        "Hexcel": {
+                            "Carbon Fiber Prepregs": ["HexPly M21", "HexPly 8552"],
+                            "Honeycomb Cores": ["Aluminum", "Nomex"]
+                        },
+                        "Toray": {
+                            "Carbon Fiber": ["T800S", "T1100G"],
+                            "Prepreg Systems": ["Epoxy Matrix"]
+                        },
+                        "Solvay": {
+                            "Composite Materials": ["CYCOM 5320-1", "CYCOM 977-3"],
+                            "Thermoplastic Composites": ["APC-2 PEEK"]
+                        },
+                        "Allegheny Tech": {
+                            "Titanium Forgings": ["Ti-6Al-4V", "Ti-5Al-5V-5Mo-3Cr"],
+                            "Nickel-Based Superalloys": ["Inconel 718", "Waspaloy"]
+                        }
+                    }
+                },
+                "Defense": {
+                    "Systems": {
+                        "Raytheon": {
+                            "Radar Systems": ["AN/APG-79 AESA", "AN/SPY-6"],
+                            "Missile Systems": ["AIM-120 AMRAAM", "SM-6"]
+                        },
+                        "Lockheed Martin": {
+                            "F-35 Components": ["EOTS", "DAS"],
+                            "Aegis Combat Systems": ["SPY-7 Radar"]
+                        },
+                        "BAE": {
+                            "Electronic Warfare Systems": ["ALQ-214", "ALQ-239"],
+                            "Vehicle Armor": ["Composite", "Reactive"]
+                        },
+                        "Thales": {
+                            "Ground-Based Radars": ["Ground Master 200", "GM 400"],
+                            "Naval Combat Systems": ["TACTICOS", "SMART-L"]
+                        }
+                    }
+                },
+                "Agriculture": {
+                    "Fertilizers": {
+                        "Nutrien": {
+                            "Urea Fertilizer": ["46-0-0 Bulk", "46-0-0 Bagged"],
+                            "Potash (MOP)": ["0-0-60"],
+                            "MAP Fertilizer": ["11-52-0"]
+                        },
+                        "Mosaic": {
+                            "Diammonium Phosphate (DAP)": ["18-46-0"],
+                            "Triple Super Phosphate (TSP)": ["0-46-0"],
+                            "MicroEssentials": ["12-40-0 with Sulfur"]
+                        },
+                        "Yara": {
+                            "Calcium Ammonium Nitrate": ["27-0-0"],
+                            "NPK Blends": ["15-15-15", "20-20-20"],
+                            "Foliar Fertilizers": ["YaraVita"]
+                        },
+                        "CF Industries": {
+                            "Anhydrous Ammonia": ["82-0-0"],
+                            "UAN Solutions": ["28-0-0", "32-0-0"]
+                        }
+                    },
+                    "Crop Protection": {
+                        "Bayer": {
+                            "Glyphosate Herbicide": ["Roundup PowerMax 540g/L"],
+                            "Insecticides": ["Gaucho", "Poncho"]
+                        },
+                        "Syngenta": {
+                            "Fungicides": ["Amistar", "Tilt"],
+                            "Herbicides": ["Halex GT", "Acuron"]
+                        },
+                        "BASF": {
+                            "Fungicides": ["Headline", "Priaxor"],
+                            "Seed Treatments": ["Seltima", "Systiva"]
+                        },
+                        "Corteva": {
+                            "Herbicides": ["Enlist Duo", "Elevore"],
+                            "Insecticides": ["Delegate", "Isoclast"]
+                        }
+                    }
+                },
+                "Construction": {
+                    "Cement": {
+                        "LafargeHolcim": {
+                            "Portland Cement Type I/II": ["Bulk", "Bagged 40kg"],
+                            "Ready-Mix Concrete": ["3000 PSI", "4000 PSI", "5000 PSI"],
+                            "Precast Concrete": ["Hollow Core Slabs", "Beams"]
+                        },
+                        "Cemex": {
+                            "Blended Cement": ["Type IS", "Type IP"],
+                            "High-Performance Concrete": ["10,000 PSI"],
+                            "Fiber-Reinforced Concrete": ["Structural Grade"]
+                        },
+                        "HeidelbergCement": {
+                            "White Portland Cement": ["Type I"],
+                            "Rapid-Set Cement": ["Type III"],
+                            "Specialty Cements": ["Sulfate-Resistant"]
+                        },
+                        "CRH": {
+                            "Crushed Stone": ["3/4 inch", "Pea Gravel"],
+                            "Asphalt Mixes": ["Surface Course", "Binder Course"]
+                        }
+                    },
+                    "Steel": {
+                        "Nucor": {
+                            "Wide Flange Beams": ["W10x49", "W12x87", "W14x120"],
+                            "Rebar": ["#3", "#4", "#5", "#6"],
+                            "Steel Joists": ["K-Series", "LH-Series"]
+                        },
+                        "EVRAZ": {
+                            "Rail Steel": ["115RE", "136RE"],
+                            "Plate Steel": ["A36", "A572 Grade 50"]
+                        }
+                    },
+                    "Aluminum": {
+                        "Alcoa": {
+                            "Structural Shapes": ["I-Beams", "Channels"],
+                            "Aluminum Extrusions": ["6061-T6", "6063-T52"]
+                        },
+                        "Sapa": {
+                            "Curtain Wall Systems": ["Stick", "Unitized"],
+                            "Window Frames": ["Thermal Break"]
+                        }
+                    }
+                }
+            }
+        };
+
+        function loadHistory() {
+            const keys = Object.keys(localStorage).filter(k => k.startsWith('procureiq:'));
+            state.history = keys.map(k => JSON.parse(localStorage.getItem(k)))
+                .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        }
+
+        function saveAnalysis(data) {
+            localStorage.setItem('procureiq:' + Date.now(), JSON.stringify(data));
+            loadHistory();
+        }
+
+        function deleteAnalysis(timestamp) {
+            if (!confirm('Delete this analysis?')) return;
+            const keys = Object.keys(localStorage).filter(k => k.startsWith('procureiq:'));
+            keys.forEach(k => {
+                const data = JSON.parse(localStorage.getItem(k));
+                if (data.timestamp === timestamp || String(data.timestamp) === String(timestamp)) {
+                    localStorage.removeItem(k);
+                }
+            });
+            if (state.result?.timestamp === timestamp || String(state.result?.timestamp) === String(timestamp)) {
+                state.result = null;
+            }
+            loadHistory();
+            render();
+        }
+
+        function loadAnalysisFromHistory(timestamp) {
+            state.result = state.history.find(h => h.timestamp === timestamp || String(h.timestamp) === String(timestamp));
+            state.activeTab = 'report';
+            render();
+        }
+
+        function exportPDFFromHistory(timestamp) {
+            console.log('=== exportPDFFromHistory called ===');
+            console.log('Received timestamp:', timestamp, 'Type:', typeof timestamp);
+            console.log('Current history count:', state.history.length);
+            console.log('History timestamps:', state.history.map(h => ({ ts: h.timestamp, type: typeof h.timestamp })));
+            
+            // Find analysis by timestamp (handle both string and number formats)
+            const analysis = state.history.find(h => {
+                const match = h.timestamp === timestamp || 
+                       h.timestamp === parseInt(timestamp) ||
+                       String(h.timestamp) === String(timestamp);
+                console.log(`Comparing "${h.timestamp}" with "${timestamp}": ${match}`);
+                return match;
+            });
+            
+            console.log('Found analysis:', analysis ? 'YES' : 'NO');
+            
+            if (!analysis) {
+                console.error('Analysis not found for timestamp:', timestamp);
+                console.error('Available timestamps:', state.history.map(h => h.timestamp));
+                alert('Report not found in history. Please try again.');
+                return;
+            }
+            
+            console.log('Calling exportPDF...');
+            
+            // Temporarily set as current result, export, then restore
+            const originalResult = state.result;
+            state.result = analysis;
+            exportPDF();
+            state.result = originalResult;
+            
+            console.log('=== exportPDFFromHistory complete ===');
+        }
+
+        function exportDashboardFromHistory(timestamp) {
+            // Find analysis by timestamp
+            const analysis = state.history.find(h => {
+                return h.timestamp === timestamp || 
+                       h.timestamp === parseInt(timestamp) ||
+                       String(h.timestamp) === String(timestamp);
+            });
+            
+            if (!analysis) {
+                alert('Report not found in history. Please try again.');
+                return;
+            }
+            
+            // Temporarily set as current result, export dashboard, then restore
+            const originalResult = state.result;
+            state.result = analysis;
+            exportDashboard();
+            state.result = originalResult;
+        }
+
+        async function callAPI(system, user) {
+            const payload = {
+                model: "claude-sonnet-4-20250514",
+                max_tokens: 8000,
+                temperature: 0,
+                system: "YOU ARE A JSON-ONLY API. YOU MUST RETURN ONLY RAW JSON. EXAMPLES OF WRONG RESPONSES: 'I'll analyze...' (WRONG), 'Here is the JSON:' (WRONG), 'Hope this helps!' (WRONG). CORRECT RESPONSE: Start immediately with { and end with } with nothing before or after. " + system,
+                messages: [{role: "user", content: user}],
+                tools: [{type: "web_search_20250305", name: "web_search"}]
+            };
+
+            // Implement timeout using Promise.race instead of AbortController
+            const fetchPromise = fetch("https://api.anthropic.com/v1/messages", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-api-key": state.apiKey,
+                    "anthropic-version": "2023-06-01",
+                    "anthropic-dangerous-direct-browser-access": "true"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const timeoutPromise = new Promise((_, reject) => 
+                setTimeout(() => reject(new Error('Request timeout after 5 minutes. Try a simpler analysis or reduce custom prompt length.')), 300000)
+            );
+
+            const res = await Promise.race([fetchPromise, timeoutPromise]);
+
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error?.message || 'API failed');
+            }
+
+            const data = await res.json();
+            return data.content.map(b => b.text || '').join('\n');
+        }
+
+        async function runAnalysis() {
+            // Check word limit on custom prompt
+            const wordCount = state.customPrompt.trim().split(/\s+/).filter(w => w.length > 0).length;
+            if (wordCount > 40) {
+                alert(`Strategic Angle is ${wordCount} words. Please reduce to 40 words or less.`);
+                return;
+            }
+            
+            state.analyzing = true;
+            state.result = null;
+            state.agentProgress = { agent1: 'running', agent2: 'pending', agent3: 'pending' };
+            render();
+
+            const parts = [state.sku.category, state.sku.subcategory, state.sku.brand, state.sku.product].filter(p => p);
+            const skuPath = parts.join(' › ');
+            
+            // Map perspective selections to clean values
+            const locationMap = {
+                '🇨🇦 Canadian Companies': 'Canada',
+                '🇺🇸 US Companies': 'USA',
+                '🇨🇦🇺🇸 North American Companies': 'USA & Canada',
+                '🌍 Global Companies': 'Global'
+            };
+            const location = locationMap[state.sku.location] || 'USA & Canada';
+            const fullSKU = [...parts, `[${location}]`].filter(p => p).join(' › ');
+
+            try {
+                // AGENT 1: Geopolitical - Deep Chain Analysis
+                state.stage = 'Agent 1: Geopolitical - Mapping supply chain vulnerabilities...';
+                render();
+
+                const geoPrompt = `CRITICAL: YOUR RESPONSE MUST START WITH { AND END WITH }. DO NOT WRITE ANY TEXT BEFORE THE JSON. DO NOT WRITE ANY TEXT AFTER THE JSON.
+
+You are a geopolitical supply chain analyst for a North American company (USA/Canada). Analyze: ${skuPath}
+
+GEOGRAPHIC SCOPE: ${location}
+${location === 'Canada' ? '- Focus ONLY on impacts to Canadian operations, Canadian suppliers, Canadian regulations (CFIA, CER, Health Canada)' : 
+  location === 'USA' ? '- Focus ONLY on impacts to US operations, US suppliers, US regulations (FDA, DOE, EPA, NRC)' :
+  location === 'USA & Canada' ? '- Focus on North American operations (USA + Canada), USMCA trade flows, cross-border supply chains' :
+  '- Analyze global impacts but frame from perspective of how global events affect OUR North American operations'}
+
+STAKEHOLDER PERSPECTIVE: You work for a US or Canadian procurement team. Frame ALL impacts from the perspective of "how does this affect OUR company, OUR costs, OUR supply security." 
+
+Example:
+- BAD: "Global wheat prices will rise" 
+- GOOD: "Our flour costs will spike 40% as we compete for limited Canadian/US wheat"
+
+YOUR MISSION: Find 2nd and 3rd order supply chain impacts that OUR category director MUST know.
+
+Example of GOOD analysis:
+- Strait of Hormuz blockade → 30% of ammonia supply cut → fertilizer shortage → wheat yields drop 15% → OUR flour costs spike 40% in Q3
+- Russia-Ukraine escalation → natural gas shortage → ammonia halts → coffee nitrogen flushing materials unavailable → OUR packaging costs rise
+
+Return this EXACT JSON structure. DO NOT add any conversational text. START YOUR RESPONSE WITH THE { CHARACTER:
+{
+  "rawMaterials": ["wheat", "crude oil", "ammonia"],
+  "supplyChainMaps": [
+    {
+      "trigger": "Strait of Hormuz closure",
+      "chain": "Ammonia supply cut 30% → Fertilizer shortage → Wheat yields drop 15% → Flour costs +40%",
+      "timeline": "Impact visible in 90-120 days",
+      "tag": "FACT",
+      "confidence": 85
+    }
+  ],
+  "criticalRisks": [
+    {
+      "riskTitle": "Ammonia shortage threatens wheat supply chain",
+      "fullAnalysis": "Detailed explanation with geopolitical context",
+      "severity": "ULTRA HIGH",
+      "severityScore": 92,
+      "timeline": "90-120 days",
+      "estimatedImpact": "+40% cost increase",
+      "tag": "INTERPRETATION",
+      "confidence": 85
+    }
+  ],
+  "overallRiskLevel": "CRITICAL",
+  "overallConfidence": 80
+}
+
+REMINDER: Start your response with the { character. No other text.
+
+${state.customPrompt ? `\n\nADDITIONAL ANALYSIS ANGLE: ${state.customPrompt.trim().split(/\s+/).slice(0, 40).join(' ')}` : ''}`;
+
+                const geoRes = await callAPI("You are a supply chain intelligence analyst. Use web search aggressively.", geoPrompt);
+                
+                // Clean and parse JSON
+                let cleanGeo = geoRes.replace(/```json|```/g, '').trim();
+                // Remove any text before the first {
+                const firstBrace = cleanGeo.indexOf('{');
+                if (firstBrace > 0) cleanGeo = cleanGeo.substring(firstBrace);
+                // Remove any text after the last }
+                const lastBrace = cleanGeo.lastIndexOf('}');
+                if (lastBrace > 0) cleanGeo = cleanGeo.substring(0, lastBrace + 1);
+                
+                // Remove trailing commas before closing brackets/braces (common JSON error)
+                cleanGeo = cleanGeo.replace(/,(\s*[}\]])/g, '$1');
+                
+                // Check if JSON is truncated (missing closing braces)
+                const openBraces = (cleanGeo.match(/\{/g) || []).length;
+                const closeBraces = (cleanGeo.match(/\}/g) || []).length;
+                const openBrackets = (cleanGeo.match(/\[/g) || []).length;
+                const closeBrackets = (cleanGeo.match(/\]/g) || []).length;
+                
+                // If truncated, try to repair by adding missing closures
+                if (openBraces > closeBraces || openBrackets > closeBrackets) {
+                    console.warn('JSON appears truncated, attempting repair...');
+                    console.log(`Open braces: ${openBraces}, Close braces: ${closeBraces}`);
+                    console.log(`Open brackets: ${openBrackets}, Close brackets: ${closeBrackets}`);
+                    
+                    // Remove incomplete trailing content after last complete object
+                    const lastCompleteClose = cleanGeo.lastIndexOf('}');
+                    if (lastCompleteClose > 0) {
+                        cleanGeo = cleanGeo.substring(0, lastCompleteClose + 1);
+                    }
+                    
+                    // Add missing array closures
+                    for (let i = 0; i < (openBrackets - closeBrackets); i++) {
+                        cleanGeo += ']';
+                    }
+                    
+                    // Add missing object closures (but leave room for required fields)
+                    // Add default fields if main object is incomplete
+                    if (!cleanGeo.includes('"overallRiskLevel"')) {
+                        cleanGeo = cleanGeo.replace(/\]\s*$/, '],\n  "overallRiskLevel": "CRITICAL",\n  "overallConfidence": 80\n}');
+                    } else {
+                        for (let i = 0; i < (openBraces - closeBraces); i++) {
+                            cleanGeo += '}';
+                        }
+                    }
+                }
+                
+                let geoData;
+                try {
+                    geoData = JSON.parse(cleanGeo);
+                } catch (parseError) {
+                    console.error('Agent 1 JSON parse failed:', parseError);
+                    console.error('Raw response:', cleanGeo);
+                    throw new Error(`Agent 1 returned invalid JSON at position ${parseError.message.match(/\d+/)?.[0] || 'unknown'}. Please try again.`);
+                }
+
+                // Agent 1 complete!
+                state.agentProgress.agent1 = 'complete';
+                state.agentProgress.agent2 = 'running';
+                state.stage = 'Agent 1 complete. Waiting 2 minutes before Agent 2...';
+                render();
+                await new Promise(r => setTimeout(r, 120000));
+
+                // AGENT 2: Behavioral
+                state.stage = 'Agent 2: Behavioral - Analyzing consumer sentiment and demand...';
+                render();
+
+                const behPrompt = `START WITH { AND END WITH }. NO TEXT BEFORE OR AFTER.
+
+Analyze consumer/buyer behavior for: ${skuPath}
+
+STAKEHOLDER PERSPECTIVE: You work for a North American company (USA/Canada). Frame insights from OUR perspective: "How will OUR customers respond? How does this affect OUR sales?"
+
+Context: Geopolitical analysis found supply chain risks and cost pressures.
+
+Return EXACT JSON:
+{
+  "consumerSentiment": "brief analysis of buyer behavior and market trends",
+  "demandForecast": {
+    "direction": "increasing or decreasing",
+    "magnitude": "percentage range",
+    "confidence": 80,
+    "drivers": ["driver1", "driver2"]
+  },
+  "behavioralInsights": [
+    {"insight": "actionable insight", "tag": "FACT or INTERPRETATION or ASSUMPTION", "confidence": 85}
+  ],
+  "overallConfidence": 78
+}
+
+START WITH {
+
+${state.customPrompt ? `\nADDITIONAL ANGLE: ${state.customPrompt.trim().split(/\s+/).slice(0, 40).join(' ')}` : ''}`;
+
+                const behRes = await callAPI("Consumer behavior analyst.", behPrompt);
+                
+                let cleanBeh = behRes.replace(/```json|```/g, '').trim();
+                const firstBraceBeh = cleanBeh.indexOf('{');
+                if (firstBraceBeh > 0) cleanBeh = cleanBeh.substring(firstBraceBeh);
+                const lastBraceBeh = cleanBeh.lastIndexOf('}');
+                if (lastBraceBeh > 0) cleanBeh = cleanBeh.substring(0, lastBraceBeh + 1);
+                
+                // Remove trailing commas before closing brackets/braces (common JSON error)
+                cleanBeh = cleanBeh.replace(/,(\s*[}\]])/g, '$1');
+                
+                let behData;
+                try {
+                    behData = JSON.parse(cleanBeh);
+                } catch (parseError) {
+                    console.error('Agent 2 JSON parse failed:', parseError);
+                    console.error('Raw response:', cleanBeh);
+                    throw new Error(`Agent 2 returned invalid JSON at position ${parseError.message.match(/\d+/)?.[0] || 'unknown'}. Please try again.`);
+                }
+
+                // Agent 2 complete!
+                state.agentProgress.agent2 = 'complete';
+                state.agentProgress.agent3 = 'running';
+                state.stage = 'Agent 2 complete. Waiting 2 minutes before Agent 3...';
+                render();
+                await new Promise(r => setTimeout(r, 120000));
+
+                // AGENT 3: Financial
+                state.stage = 'Agent 3: Financial - Calculating cost scenarios and ROI...';
+                render();
+
+                const finPrompt = `START WITH { AND END WITH }. NO TEXT BEFORE OR AFTER.
+
+Financial analysis for: ${skuPath}
+
+STAKEHOLDER PERSPECTIVE: You are a strategic advisor to a North American company (USA/Canada). Frame ALL recommendations as "WE should..." and "OUR strategy should be..."
+
+Example:
+- BAD: "Companies should stockpile"
+- GOOD: "WE should build 6-month strategic inventory NOW before Q2 price spike"
+
+Context: Geopolitical and behavioral insights show supply risks affecting OUR costs and OUR demand.
+
+Return EXACT JSON:
+{
+  "costImpact": {
+    "bestCase": "percentage",
+    "likelyCase": "percentage",
+    "worstCase": "percentage",
+    "confidence": 75
+  },
+  "recommendations": [
+    {
+      "action": "specific strategic action",
+      "rationale": "why this matters",
+      "estimatedSavings": "dollar amount or percentage",
+      "priority": "HIGH or MEDIUM or LOW",
+      "tag": "FACT or INTERPRETATION or ASSUMPTION",
+      "implementationDays": 30,
+      "riskMitigation": "how this reduces risk"
+    }
+  ],
+  "riskMatrix": [
+    {"risk": "risk description", "probability": "HIGH or MEDIUM or LOW", "impact": "CRITICAL or HIGH or MEDIUM or LOW", "mitigation": "action"}
+  ],
+  "overallConfidence": 82
+}
+
+START WITH {
+
+${state.customPrompt ? `\nADDITIONAL ANGLE: ${state.customPrompt.trim().split(/\s+/).slice(0, 40).join(' ')}` : ''}`;
+
+                const finRes = await callAPI("Financial strategist.", finPrompt);
+                
+                let cleanFin = finRes.replace(/```json|```/g, '').trim();
+                const firstBraceFin = cleanFin.indexOf('{');
+                if (firstBraceFin > 0) cleanFin = cleanFin.substring(firstBraceFin);
+                const lastBraceFin = cleanFin.lastIndexOf('}');
+                if (lastBraceFin > 0) cleanFin = cleanFin.substring(0, lastBraceFin + 1);
+                
+                // Remove trailing commas before closing brackets/braces (common JSON error)
+                cleanFin = cleanFin.replace(/,(\s*[}\]])/g, '$1');
+                
+                let finData;
+                try {
+                    finData = JSON.parse(cleanFin);
+                } catch (parseError) {
+                    console.error('Agent 3 JSON parse failed:', parseError);
+                    console.error('Raw response:', cleanFin);
+                    throw new Error(`Agent 3 returned invalid JSON at position ${parseError.message.match(/\d+/)?.[0] || 'unknown'}. Please try again.`);
+                }
+
+                // Agent 3 complete!
+                state.agentProgress.agent3 = 'complete';
+
+                // Polymarket
+                state.stage = 'Fetching Polymarket prediction markets...';
+                render();
+
+                let polyData = [];
+                try {
+                    const polyRes = await fetch('https://gamma-api.polymarket.com/events?active=true&limit=100');
+                    if (polyRes.ok) {
+                        const events = await polyRes.json();
+                        const kw = ['war', 'conflict', 'oil', 'sanctions', 'recession', 'tariff', 'trade', 'iran', 'strait', 'hormuz', 'ukraine', 'russia', 'china'];
+                        polyData = events.filter(e => {
+                            const txt = (e.title + ' ' + (e.description || '')).toLowerCase();
+                            const match = kw.some(k => txt.includes(k));
+                            const prob = (e.markets?.[0]?.outcomePrices?.[0] || 0) > 0.6;
+                            return match && prob;
+                        }).slice(0, 6).map(e => ({
+                            title: e.title,
+                            prob: Math.round((e.markets?.[0]?.outcomePrices?.[0] || 0) * 100),
+                            volume: e.volume || 0
+                        }));
+                    }
+                } catch (e) {}
+
+                state.result = {
+                    sku: fullSKU,
+                    skuAnalyzed: skuPath,
+                    skuLevel: parts.length,
+                    timestamp: new Date().toISOString(),
+                    geopolitical: geoData,
+                    behavioral: behData,
+                    financial: finData,
+                    polymarket: polyData,
+                    overallConfidence: Math.round((geoData.overallConfidence + behData.overallConfidence + finData.overallConfidence) / 3),
+                    dedication: state.dedication
+                };
+
+                saveAnalysis(state.result);
+                state.activeTab = 'report';
+
+            } catch (error) {
+                alert('Analysis failed: ' + error.message);
+                console.error(error);
+            } finally {
+                state.analyzing = false;
+                state.stage = '';
+                render();
+            }
+        }
+
+        function exportDashboard() {
+            if (!state.result) {
+                alert('No report to export. Please generate an analysis first.');
+                return;
+            }
+            
+            const d = new Date(state.result.timestamp);
+            const geo = state.result.geopolitical || {};
+            const beh = state.result.behavioral || {};
+            const fin = state.result.financial || {};
+            const poly = state.result.polymarket || [];
+            
+            // Prepare data for charts
+            const risks = (geo.criticalRisks || []).slice(0, 5);
+            const timeline = (geo.supplyChainMaps || []).slice(0, 4);
+            
+            // Build HTML using string concatenation to avoid template literal issues
+            let html = '<!DOCTYPE html><html><head><meta charset="UTF-8">';
+            html += '<title>SourceIntel Dashboard - ' + state.result.sku + '</title>';
+            html += '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"><\/script>';
+            html += '<style>';
+            html += '@page { margin: 0.5in; } * { margin: 0; padding: 0; box-sizing: border-box; }';
+            html += 'body { font-family: Inter, sans-serif; background: #faf8f5; color: #33302e; padding: 2rem; }';
+            html += '.header { text-align: center; margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 3px solid #d4af37; }';
+            html += '.logo { font-size: 48px; font-weight: 700; color: #990f3d; margin-bottom: 0.5rem; }';
+            html += '.tagline { font-size: 12px; color: #66635f; letter-spacing: 2px; text-transform: uppercase; }';
+            html += '.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }';
+            html += '.card { background: white; border: 2px solid #f0e6d6; border-radius: 16px; padding: 2rem; }';
+            html += '.card-title { font-size: 18px; font-weight: 700; color: #990f3d; margin-bottom: 1.5rem; }';
+            html += '.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem; }';
+            html += '.kpi { background: white; border: 2px solid #f0e6d6; border-radius: 12px; padding: 1.5rem; text-align: center; }';
+            html += '.kpi-value { font-size: 32px; font-weight: 700; color: #990f3d; margin-bottom: 0.5rem; }';
+            html += '.kpi-label { font-size: 11px; color: #66635f; text-transform: uppercase; letter-spacing: 1px; }';
+            html += '.chart-container { position: relative; height: 300px; }';
+            html += '.risk-item { background: #fff1e5; border-left: 4px solid #990f3d; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }';
+            html += '.timeline-item { display: flex; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #f0e6d6; }';
+            html += '.timeline-dot { width: 12px; height: 12px; background: #d4af37; border-radius: 50%; margin-top: 0.25rem; }';
+            html += '</style></head><body>';
+            
+            // Header
+            html += '<div class="header"><div class="logo">SourceIntel</div>';
+            html += '<div class="tagline">Interactive Intelligence Dashboard</div>';
+            html += '<div style="font-size: 20px; margin-top: 1rem;">' + state.result.sku + '</div>';
+            html += '<div style="font-size: 13px; color: #999; margin-top: 0.5rem;">';
+            html += 'Generated: ' + d.toLocaleDateString() + ' at ' + d.toLocaleTimeString() + '</div></div>';
+            
+            // KPIs
+            html += '<div class="kpi-row">';
+            html += '<div class="kpi"><div class="kpi-value">' + (risks.length || 0) + '</div><div class="kpi-label">Critical Risks</div></div>';
+            html += '<div class="kpi"><div class="kpi-value">' + (fin.costImpact?.likelyCase || 'N/A') + '</div><div class="kpi-label">Cost Impact</div></div>';
+            html += '<div class="kpi"><div class="kpi-value">' + (state.result.overallConfidence || 0) + '%</div><div class="kpi-label">Probability</div></div>';
+            html += '<div class="kpi"><div class="kpi-value">' + (geo.overallRiskLevel || 'NORMAL') + '</div><div class="kpi-label">Risk Level</div></div>';
+            html += '</div>';
+            
+            // Charts
+            html += '<div class="grid">';
+            html += '<div class="card"><div class="card-title">Cost Impact Scenarios</div><div class="chart-container"><canvas id="costChart"></canvas></div></div>';
+            html += '<div class="card"><div class="card-title">Risk Severity</div><div class="chart-container"><canvas id="riskChart"></canvas></div></div>';
+            html += '</div>';
+            
+            // Risks and Timeline
+            html += '<div class="grid">';
+            html += '<div class="card"><div class="card-title">Top Critical Risks</div>';
+            risks.forEach(r => {
+                html += '<div class="risk-item">';
+                html += '<div style="font-weight: 600; margin-bottom: 0.5rem;">' + (r.riskTitle || 'Risk') + '</div>';
+                html += '<div style="font-size: 13px; color: #66635f;">Severity: ' + (r.severityScore || 80) + '/100 • Probability: ' + (r.confidence || 75) + '%</div>';
+                html += '</div>';
+            });
+            html += '</div>';
+            
+            html += '<div class="card"><div class="card-title">Supply Chain Timeline</div>';
+            timeline.forEach(t => {
+                html += '<div class="timeline-item"><div class="timeline-dot"></div><div>';
+                html += '<div style="font-weight: 600; margin-bottom: 0.25rem;">' + (t.trigger || 'Event') + '</div>';
+                html += '<div style="font-size: 13px; color: #66635f;">' + (t.timeline || 'TBD') + ' • ' + (t.confidence || 75) + '% probability</div>';
+                html += '</div></div>';
+            });
+            html += '</div></div>';
+            
+            // Chart script
+            html += '<script>';
+            html += 'const costCtx = document.getElementById("costChart").getContext("2d");';
+            html += 'new Chart(costCtx, {';
+            html += 'type: "bar",';
+            html += 'data: { labels: ["Best Case", "Likely Case", "Worst Case"], datasets: [{ label: "Cost Impact",';
+            
+            const bestNum = parseFloat((fin.costImpact?.bestCase || '0').replace(/[^0-9.-]/g, '')) || 0;
+            const likelyNum = parseFloat((fin.costImpact?.likelyCase || '0').replace(/[^0-9.-]/g, '')) || 0;
+            const worstNum = parseFloat((fin.costImpact?.worstCase || '0').replace(/[^0-9.-]/g, '')) || 0;
+            
+            html += 'data: [' + bestNum + ',' + likelyNum + ',' + worstNum + '],';
+            html += 'backgroundColor: ["#4ade80", "#d4af37", "#990f3d"] }] },';
+            html += 'options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }';
+            html += '});';
+            
+            html += 'const riskCtx = document.getElementById("riskChart").getContext("2d");';
+            html += 'new Chart(riskCtx, {';
+            html += 'type: "doughnut",';
+            html += 'data: { labels: [';
+            html += risks.map(r => '"' + (r.riskTitle || 'Risk').substring(0, 30) + '..."').join(',');
+            html += '], datasets: [{ data: [';
+            html += risks.map(r => r.severityScore || 80).join(',');
+            html += '], backgroundColor: ["#990f3d", "#b8941f", "#d4af37", "#e6c77d", "#f0e6d6"] }] },';
+            html += 'options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }';
+            html += '});';
+            
+            html += 'setTimeout(() => window.print(), 1000);';
+            html += '<\/script></body></html>';
+            
+            // Open in new window
+            const dashWindow = window.open('', '_blank');
+            
+            if (!dashWindow) {
+                // Fallback: Download as HTML
+                const blob = new Blob([html], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'SourceIntel_Dashboard_' + new Date().toISOString().split('T')[0] + '.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 100);
+                alert('Dashboard downloaded as HTML. Open it and print to PDF.');
+                return;
+            }
+            
+            dashWindow.document.write(html);
+            dashWindow.document.close();
+        }
+
+        function exportPDF() {
+            console.log('=== exportPDF called ===');
+            console.log('state.result exists:', !!state.result);
+            
+            if (!state.result) {
+                console.error('No result to export!');
+                alert('No report to export. Please generate an analysis first.');
+                return;
+            }
+            
+            const d = new Date(state.result.timestamp);
+            const geo = state.result.geopolitical;
+            const beh = state.result.behavioral;
+            const fin = state.result.financial;
+            const poly = state.result.polymarket || [];
+            
+            console.log('Generating PDF HTML for print...');
+            
+            // Create HTML content
+            const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>SourceIntel Report - ${state.result.sku}</title>
+    <style>
+        @page { margin: 0.75in; }
+        * { margin: 0; padding: 0; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: #000; line-height: 1.6; }
+        .cover { 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            background: #fff1e5; 
+            color: #33302e; 
+            page-break-after: always; 
+        }
+        .logo { 
+            font-size: 64px; 
+            font-weight: 400; 
+            margin-bottom: 16px; 
+            color: #990f3d; 
+            font-family: Georgia, serif;
+            text-shadow: 
+                -1px -1px 0 #fff,  
+                1px -1px 0 #fff,
+                -1px 1px 0 #fff,
+                1px 1px 0 #fff,
+                0 0 8px rgba(255,255,255,0.5);
+        }
+        .page { page-break-after: always; padding: 40px 0; background: white; }
+        h1 { font-size: 28px; font-weight: 400; margin-bottom: 24px; color: #33302e; font-family: Georgia, serif; border-bottom: 3px solid #d4af37; padding-bottom: 12px; }
+        h2 { font-size: 20px; font-weight: 400; margin: 24px 0 16px; color: #33302e; font-family: Georgia, serif; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+        .kpi { background: white; border: 2px solid #f0e6d6; color: #33302e; padding: 24px; border-radius: 16px; text-align: center; }
+        .kpi-val { 
+            font-size: 40px; 
+            font-weight: 700; 
+            color: #990f3d;
+            text-shadow: 
+                -1px -1px 0 #fff,  
+                1px -1px 0 #fff,
+                -1px 1px 0 #fff,
+                1px 1px 0 #fff;
+        }
+        .kpi-label {
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            color: #66635f;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+        .severity-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            margin-left: 12px;
+        }
+        .badge-ultra { background: #990f3d; color: white; }
+        .badge-high { background: #d4af37; color: white; }
+        .badge-medium { background: #10b981; color: white; }
+        .probability-bar {
+            height: 8px;
+            background: rgba(212,175,55,0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .probability-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #990f3d 0%, #d4af37 100%);
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+        body { font-family: Georgia, serif; color: #4a4745; line-height: 1.7; background: #fff1e5; }
+        p, td { color: #4a4745; }
+        strong { color: #33302e; }
+        .chain { background: #f9f6f0; border-left: 4px solid #d4af37; padding: 12px; margin: 12px 0; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 13px; color: #33302e; }
+        .risk-card { background: #fff5f5; border-left: 4px solid #ef4444; border: 1px solid rgba(239,68,68,0.2); padding: 16px; margin-bottom: 12px; border-radius: 8px; }
+        .poly-card { background: white; border: 2px solid #d4af37; padding: 16px; margin-bottom: 12px; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e1dd; }
+        th { background: #f9f6f0; font-weight: 700; border-bottom: 3px solid #d4af37; color: #33302e; font-family: 'Inter', sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    </style>
+</head>
+<body>
+    <div class="cover">
+        <div class="logo">SourceIntel</div>
+        <div style="font-size: 14px; color: #66635f; margin-bottom: 8px; font-family: 'Inter', sans-serif; letter-spacing: 1.5px; font-weight: 600;">PREDICT. PROCURE. PROFIT.</div>
+        <div style="font-size: 11px; color: #999; margin-bottom: 40px; font-family: 'Inter', sans-serif; letter-spacing: 0.5px;">North American Supply Chain Intelligence</div>
+        
+        <div style="font-size: 18px; font-family: 'Inter', sans-serif; color: #66635f; margin-bottom: 64px; text-align: center; line-height: 2.2; max-width: 500px;">
+            <div style="font-size: 15px; color: #999; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Analysis Scope</div>
+            <div style="font-size: 22px; color: #33302e; margin-bottom: 4px;"><strong>${state.sku.category}</strong></div>
+            <div style="font-size: 26px; color: #990f3d; font-weight: 700; margin-bottom: 8px; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff;">› ${state.sku.subcategory}</div>
+            ${state.sku.brand ? `<div style="font-size: 18px; color: #66635f; margin-top: 12px;">${state.sku.brand}${state.sku.product ? ` › ${state.sku.product}` : ''}</div>` : ''}
+        </div>
+        
+        <div style="font-size: 13px; color: #66635f; font-style: italic; font-family: Georgia, serif;">
+            Generated: ${d.toLocaleDateString()} at ${d.toLocaleTimeString()}<br>
+            Overall Probability: ${state.result.overallConfidence}%
+        </div>
+        
+        <div style="position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); width: 80%; text-align: center; border-top: 2px solid #d4af37; padding-top: 20px;">
+            <p style="font-size: 12px; line-height: 1.8; color: #66635f; margin-bottom: 12px; font-family: 'Inter', sans-serif;">
+                <strong style="color: #33302e;">ABOUT THIS REPORT</strong><br>
+                This analysis synthesizes geopolitical intelligence, prediction markets, and behavioral economics<br>
+                to generate actionable procurement recommendations for category-level decision-making.
+            </p>
+            <p style="font-size: 11px; line-height: 1.7; color: #999; font-family: 'Inter', sans-serif;">
+                <strong style="color: #66635f;">ABOUT PROCUREIQ</strong><br>
+                An open-source agentic AI platform by Piyush Monga that transforms global events<br>
+                into supply chain alpha through multi-agent reasoning and real-time intelligence.
+            </p>
+        </div>
+    </div>
+
+    <div class="page" style="display: flex; flex-direction: column; justify-content: center; min-height: 90vh;">
+        <h1 style="text-align: center; margin-bottom: 48px; font-size: 32px;">Table of Contents</h1>
+        <div style="max-width: 600px; margin: 0 auto; font-family: 'Inter', sans-serif;">
+            <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 2px solid #f0e6d6;">
+                <span style="color: #33302e; font-weight: 600;">Executive Summary</span>
+                <span style="color: #990f3d; font-weight: 700;">2</span>
+            </div>
+            ${poly.length > 0 ? `
+            <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 2px solid #f0e6d6;">
+                <span style="color: #33302e; font-weight: 600;">Early Warning: Prediction Markets</span>
+                <span style="color: #990f3d; font-weight: 700;">3</span>
+            </div>
+            ` : ''}
+            <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 2px solid #f0e6d6;">
+                <span style="color: #33302e; font-weight: 600;">Geopolitical Intelligence</span>
+                <span style="color: #990f3d; font-weight: 700;">${poly.length > 0 ? '4' : '3'}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 2px solid #f0e6d6;">
+                <span style="color: #33302e; font-weight: 600;">Consumer Behavior Analysis</span>
+                <span style="color: #990f3d; font-weight: 700;">${poly.length > 0 ? '5' : '4'}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 2px solid #f0e6d6;">
+                <span style="color: #33302e; font-weight: 600;">Financial Recommendations</span>
+                <span style="color: #990f3d; font-weight: 700;">${poly.length > 0 ? '6' : '5'}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="page">
+        <h1>Executive Summary</h1>
+        <div class="kpi-grid">
+            <div class="kpi">
+                <div class="kpi-label">CRITICAL RISKS</div>
+                <div class="kpi-val">${(geo.criticalRisks || []).length}</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">COST IMPACT</div>
+                <div class="kpi-val">${fin.costImpact.likelyCase}</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">PROBABILITY</div>
+                <div class="kpi-val">${state.result.overallConfidence}%</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">RISK LEVEL</div>
+                <div class="kpi-val" style="font-size: 24px;">${geo.overallRiskLevel || 'NORMAL'}</div>
+            </div>
+        </div>
+        <h2>Key Commodities Under Watch</h2>
+        <p style="font-size: 16px; line-height: 1.8; color: #4a4745;">${geo.rawMaterials.join(', ')}</p>
+        
+        <h2>Demand Forecast</h2>
+        <p style="font-size: 16px; line-height: 1.8; color: #4a4745;">
+            <strong style="color: #33302e;">${beh.demandForecast.direction.toUpperCase()}</strong> by 
+            <strong style="color: #33302e;">${beh.demandForecast.magnitude}</strong> 
+            (${beh.demandForecast.confidence}% probability)
+        </p>
+    </div>
+
+    ${poly.length > 0 ? `
+    <div class="page">
+        <h1>Early Warning: Prediction Markets</h1>
+        <p style="margin-bottom: 20px;">Real-money prediction markets showing elevated geopolitical risk probabilities</p>
+        ${poly.map(p => `
+            <div class="poly-card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong>${p.title} ${p.prob > 70 ? '⭐' : ''}</strong>
+                    <div style="background: ${p.prob > 70 ? '#ef4444' : '#f97316'}; color: white; padding: 6px 14px; border-radius: 8px; font-weight: 700;">${p.prob}%</div>
+                </div>
+                ${p.prob > 70 ? '<div style="font-size: 12px; color: #ef4444; margin-top: 8px;">⚠️ HIGH PROBABILITY - Immediate strategic response required</div>' : ''}
+            </div>
+        `).join('')}
+        <p style="font-size: 11px; color: #666; margin-top: 16px;">⭐ = >70% probability | Source: Polymarket</p>
+    </div>
+    ` : ''}
+
+    <div class="page">
+        <h1>Geopolitical Intelligence</h1>
+        ${(geo.supplyChainMaps || []).map((m, idx) => `
+            <div style="background: white; border: 2px solid #f0e6d6; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+                <h2 style="color: #990f3d; margin-bottom: 14px; font-size: 18px;">Trigger: ${m.trigger}</h2>
+                <div class="chain">${m.chain}</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-family: 'Inter', sans-serif; font-size: 13px; color: #66635f;">
+                    <div><strong style="color: #33302e;">Timeline:</strong> ${m.timeline}</div>
+                    <div><strong style="color: #33302e;">Probability:</strong> ${m.confidence}%</div>
+                </div>
+                <div class="probability-bar" style="margin-top: 10px;">
+                    <div class="probability-fill" style="width: ${m.confidence}%;"></div>
+                </div>
+            </div>
+        `).join('')}
+        
+        <h2>Critical Risk Assessment</h2>
+        ${(geo.criticalRisks || []).length === 0 ? 
+            '<div style="background: #e8f5e9; border: 2px solid #2d7a3e; padding: 28px; border-radius: 16px; text-align: center;"><h3 style="color: #2d7a3e; margin-bottom: 8px;">✓ No Critical Threats Detected</h3><p style="color: #1b5e20; font-size: 14px;">Current geopolitical landscape poses no actionable risks requiring executive attention.</p></div>' :
+            (geo.criticalRisks || []).map(r => `
+                <div class="risk-card">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 14px;">
+                        <h3 style="font-size: 17px; font-weight: 700; color: #33302e; flex: 1; font-family: Georgia, serif;">
+                            ${r.riskTitle}
+                        </h3>
+                        <span class="severity-badge badge-${r.severity.includes('ULTRA') ? 'ultra' : r.severity.includes('HIGH') ? 'high' : 'medium'}">
+                            ${r.severity} (${r.severityScore})
+                        </span>
+                    </div>
+                    <p style="margin-bottom: 16px; font-size: 14px; line-height: 1.8; color: #4a4745;">${r.fullAnalysis}</p>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 10px; font-size: 13px; font-family: 'Inter', sans-serif; color: #66635f;">
+                        <div><strong style="color: #33302e;">Impact:</strong> ${r.estimatedImpact}</div>
+                        <div><strong style="color: #33302e;">Timeline:</strong> ${r.timeline}</div>
+                        <div><strong style="color: #33302e;">Probability:</strong> ${r.confidence}%</div>
+                    </div>
+                    <div class="probability-bar">
+                        <div class="probability-fill" style="width: ${r.confidence}%;"></div>
+                    </div>
+                </div>
+            `).join('')
+        }
+    </div>
+
+    <div class="page">
+        <h1>Behavioral Economics</h1>
+        <div style="background: white; border: 2px solid #f0e6d6; padding: 20px; border-radius: 12px; margin-bottom: 24px;">
+            <p style="margin-bottom: 14px; font-size: 14px; line-height: 1.7; color: #4a4745;">${beh.consumerSentiment}</p>
+            <div style="font-family: 'Inter', sans-serif; font-size: 13px; color: #66635f;">
+                <p><strong style="color: #33302e;">Demand:</strong> ${beh.demandForecast.direction.toUpperCase()} by ${beh.demandForecast.magnitude} (${beh.demandForecast.confidence}% probability)</p>
+                ${beh.demandForecast.drivers ? `<p style="margin-top: 8px;"><strong style="color: #33302e;">Drivers:</strong> ${beh.demandForecast.drivers.join(', ')}</p>` : ''}
+            </div>
+        </div>
+        <h2>Consumer Insights</h2>
+        ${beh.behavioralInsights.map(i => `
+            <div style="border-left: 4px solid #d4af37; padding: 14px; margin-bottom: 14px; background: white; border: 1px solid #f0e6d6; border-left: 4px solid #d4af37; border-radius: 8px;">
+                <p style="font-size: 14px; line-height: 1.7; color: #4a4745; margin-bottom: 8px;">${i.insight}</p>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 12px; color: #66635f; font-family: 'Inter', sans-serif;"><strong>Probability:</strong> ${i.confidence}%</span>
+                    <div style="flex: 1; height: 6px; background: rgba(212,175,55,0.2); border-radius: 3px; max-width: 150px;">
+                        <div style="height: 100%; background: linear-gradient(90deg, #990f3d, #d4af37); border-radius: 3px; width: ${i.confidence}%;"></div>
+                    </div>
+                </div>
+            </div>
+        `).join('')}
+    </div>
+
+    <div class="page">
+        <h1>Financial Recommendations</h1>
+        <h2>Cost Impact Scenarios</h2>
+        <table>
+            <tr>
+                <th>Scenario</th>
+                <th>Impact</th>
+            </tr>
+            <tr>
+                <td>Best Case</td>
+                <td style="color: #10b981; font-weight: 700;">${fin.costImpact.bestCase}</td>
+            </tr>
+            <tr>
+                <td>Likely Case</td>
+                <td style="color: #f97316; font-weight: 700;">${fin.costImpact.likelyCase}</td>
+            </tr>
+            <tr>
+                <td>Worst Case</td>
+                <td style="color: #ef4444; font-weight: 700;">${fin.costImpact.worstCase}</td>
+            </tr>
+        </table>
+
+        <h2>Strategic Actions</h2>
+        ${fin.recommendations.map(rec => `
+            <div style="background: white; border: 2px solid #f0e6d6; padding: 18px; margin-bottom: 16px; border-radius: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                    <h3 style="font-family: Georgia, serif; font-size: 16px; font-weight: 700; color: #33302e; flex: 1;">${rec.action}</h3>
+                    <span class="severity-badge badge-${rec.priority === 'HIGH' || rec.priority === 'CRITICAL' ? 'ultra' : rec.priority === 'MEDIUM' ? 'high' : 'medium'}">
+                        ${rec.priority}
+                    </span>
+                </div>
+                <p style="margin-bottom: 10px; font-size: 14px; line-height: 1.7; color: #4a4745;"><strong style="color: #33302e;">Rationale:</strong> ${rec.rationale}</p>
+                <p style="margin-bottom: 8px;"><strong>Risk Mitigation:</strong> ${rec.riskMitigation}</p>
+                <p style="color: #10b981; font-weight: 700;">${rec.estimatedSavings}</p>
+                <p style="font-size: 12px; color: #666; margin-top: 8px;">Implementation: ${rec.implementationDays} days</p>
+            </div>
+        `).join('')}
+
+        <h2>Risk Matrix</h2>
+        <table>
+            <tr>
+                <th>Risk</th>
+                <th>Probability</th>
+                <th>Impact</th>
+                <th>Mitigation</th>
+            </tr>
+            ${fin.riskMatrix.map(r => `
+                <tr>
+                    <td>${r.risk}</td>
+                    <td><span style="background: ${r.probability === 'HIGH' ? '#ef4444' : r.probability === 'MEDIUM' ? '#f97316' : '#10b981'}; color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px;">${r.probability}</span></td>
+                    <td><span style="background: ${r.impact === 'CRITICAL' ? '#ef4444' : r.impact === 'HIGH' ? '#f97316' : '#10b981'}; color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px;">${r.impact}</span></td>
+                    <td>${r.mitigation}</td>
+                </tr>
+            `).join('')}
+        </table>
+    </div>
+
+    <div style="margin-top: 60px; padding-top: 20px; border-top: 2px solid #e5e7eb; text-align: center; font-size: 11px; color: #666;">
+        <strong>SourceIntel</strong> | Strategic Intelligence Engine<br>
+        Generated: ${d.toLocaleDateString()} at ${d.toLocaleTimeString()}<br>
+        Overall Probability: ${state.result.overallConfidence}%
+    </div>
+</body>
+</html>
+            `;
+            
+            console.log('Opening print preview...');
+            
+            // Create a new window/iframe for printing
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            
+            if (!printWindow) {
+                // Fallback: Download as HTML if popup blocked
+                console.log('Popup blocked, downloading HTML file...');
+                const blob = new Blob([htmlContent], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `SourceIntel_Report_${state.result.sku.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.html`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 100);
+                
+                alert('⚠️ Popup blocked.\n\nHTML report downloaded instead.\n\nTo create PDF:\n1. Open the downloaded HTML file\n2. Press Cmd+P (Mac) or Ctrl+P (Windows)\n3. Select "Save as PDF"\n4. Click Save');
+                return;
+            }
+            
+            // Write content to new window
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+            
+            // Wait for content to load, then trigger print dialog
+            printWindow.onload = () => {
+                setTimeout(() => {
+                    printWindow.print();
+                    
+                    // Instructions for user
+                    printWindow.onafterprint = () => {
+                        const shouldClose = confirm('PDF saved?\n\nClick OK to close this window, or Cancel to keep it open.');
+                        if (shouldClose) printWindow.close();
+                    };
+                }, 500);
+            };
+            
+            console.log('Print dialog should open...');
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+
+            if (state.showSetup) {
+                app.innerHTML = `
+                    <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem;">
+                        <div class="glass-card" style="max-width: 450px; width: 100%; padding: 3rem;">
+                            <h1 style="font-size: 3rem; font-weight: 900; color: #990f3d; margin-bottom: 0.5rem;">SourceIntel</h1>
+                            <p style="font-size: 0.875rem; color: #66635f; margin-bottom: 2rem; font-weight: 600; letter-spacing: 1px;">Predict. Procure. Profit.</p>
+                            <input type="password" id="apiKey" placeholder="sk-ant-..." style="width: 100%; padding: 1rem; background: white; border: 2px solid rgba(212,175,55,0.2); border-radius: 12px; color: #33302e; font-size: 0.95rem; margin-bottom: 1rem;">
+                            <button onclick="initApp()" class="btn-primary" style="width: 100%;">Initialize</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            app.innerHTML = `
+                <div style="max-width: 1400px; margin: 0 auto; padding: 2rem;">
+                    
+                    <div class="glass-card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h1 style="font-size: 2rem; font-weight: 900; color: #990f3d;">SourceIntel</h1>
+                                <p style="font-size: 0.875rem; color: #66635f; font-weight: 600; letter-spacing: 0.5px;">Predict. Procure. Profit. • Web Search • Polymarket • Sonnet 4</p>
+                            </div>
+                            <button onclick="state.showSetup = true; render();" style="background: none; border: 2px solid #d4af37; color: #990f3d; padding: 0.625rem 1.25rem; border-radius: 8px; cursor: pointer; font-weight: 600;">Change Key</button>
+                        </div>
+                    </div>
+
+                    <div class="tabs" style="margin-bottom: 1.5rem;">
+                        <button class="tab ${state.activeTab === 'report' ? 'active' : ''}" onclick="state.activeTab = 'report'; render();">📊 Intelligence Report</button>
+                        <button class="tab ${state.activeTab === 'history' ? 'active' : ''}" onclick="state.activeTab = 'history'; render();">🕐 History</button>
+                    </div>
+
+                    <div class="glass-card" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                        <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 0.5rem;">SKU Configuration</h2>
+                        
+                        ${!state.sku.category ? `
+                            <p style="font-size: 0.875rem; color: #66635f; margin-bottom: 1.5rem;">What do you want to analyze?</p>
+                            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem;">
+                                ${Object.keys(skuData).map(cat => {
+                                    const categoryConfig = {
+                                        'Grocery': {
+                                            gradient: '#990f3d',
+                                            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>'
+                                        },
+                                        'Household': {
+                                            gradient: '#990f3d',
+                                            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'
+                                        },
+                                        'Personal Care': {
+                                            gradient: '#990f3d',
+                                            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>'
+                                        },
+                                        '⚙️ Custom Industry': {
+                                            gradient: '#990f3d',
+                                            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m6.66-13A13.94 13.94 0 0 1 12 4.34M6.34 6.34A13.94 13.94 0 0 1 4.34 12m2 6.66A13.94 13.94 0 0 1 12 19.66m6.66-2A13.94 13.94 0 0 1 19.66 12"/></svg>'
+                                        }
+                                    };
+                                    const config = categoryConfig[cat] || categoryConfig['Grocery'];
+                                    return `
+                                        <div onclick="handleSelect('category', '${cat}')" style="background: ${config.gradient}; border-radius: 16px; padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 8px 24px rgba(0,0,0,0.15)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)';">
+                                            <div style="width: 56px; height: 56px; margin: 0 auto 1rem; color: white;">${config.icon}</div>
+                                            <div style="font-weight: 700; color: white; font-size: 0.875rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">${cat}</div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : `
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; padding: 0.75rem; background: rgba(212,175,55,0.1); border-radius: 8px;">
+                                <span style="font-weight: 700; color: #990f3d;">Selected:</span>
+                                <span>${state.sku.category}</span>
+                                <button onclick="state.sku = {category: '', subcategory: '', brand: '', product: '', location: ''}; render();" style="margin-left: auto; background: white; border: 1px solid #d4af37; color: #990f3d; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.75rem;">Change Category</button>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem;">
+                                ${renderSelect('location', 'Stakeholder Location', ['🇨🇦 Canadian Companies', '🇺🇸 US Companies', '🇨🇦🇺🇸 North American Companies', '🌍 Global Companies'], state.sku.location, !state.analyzing)}
+                                ${renderSelect('subcategory', 'Subcategory', getSubcats(), state.sku.subcategory, state.sku.category && !state.analyzing)}
+                                ${renderSelect('brand', state.sku.category === '⚙️ Custom Industry' ? 'Sector' : 'Brand', getBrands(), state.sku.brand, state.sku.subcategory && !state.analyzing)}
+                                ${renderSelect('product', state.sku.category === '⚙️ Custom Industry' ? 'Brand' : 'Product', getProducts(), state.sku.product, state.sku.brand && !state.analyzing)}
+                            </div>
+                        `}
+                        
+                        ${state.sku.category ? `
+                            <div style="margin-top: 1.5rem;">
+                                <label style="display: block; font-weight: 700; margin-bottom: 0.5rem; color: #33302e; font-size: 0.875rem;">
+                                    🧭 Strategic Angle (Optional)
+                                </label>
+                                <textarea 
+                                    placeholder="e.g., 'Focus on ESG risks', 'Prioritize cost reduction', 'Analyze climate change scenarios'..."
+                                    oninput="state.customPrompt = this.value; render();"
+                                    ${state.analyzing ? 'disabled' : ''}
+                                    style="width: 100%; min-height: 80px; padding: 0.75rem; border: 2px solid ${(() => {
+                                        const wordCount = state.customPrompt.trim().split(/\s+/).filter(w => w.length > 0).length;
+                                        return wordCount > 40 ? '#ef4444' : '#d4af37';
+                                    })()}; border-radius: 8px; font-family: inherit; font-size: 0.875rem; resize: vertical;"
+                                >${state.customPrompt}</textarea>
+                                ${(() => {
+                                    const wordCount = state.customPrompt.trim().split(/\s+/).filter(w => w.length > 0).length;
+                                    const isOverLimit = wordCount > 40;
+                                    return `<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; font-size: 0.75rem;">
+                                        <span style="color: #66635f;">Optional: Guide the AI's perspective. Examples: <strong>"ESG risks"</strong> • <strong>"Cost vs. security"</strong> • <strong>"Worst-case scenario"</strong></span>
+                                        <span style="color: ${isOverLimit ? '#ef4444' : '#66635f'}; font-weight: 700; white-space: nowrap; margin-left: 1rem;">
+                                            ${wordCount} / 40 words ${isOverLimit ? '⚠️' : ''}
+                                        </span>
+                                    </div>`;
+                                })()}
+                            </div>
+                            
+                            ${state.customPrompt.trim().length > 0 ? `
+                                <div style="margin-top: 1.5rem; padding: 1.5rem; background: rgba(212,175,55,0.05); border: 2px solid #d4af37; border-radius: 12px;">
+                                    <label style="display: block; font-weight: 700; margin-bottom: 1rem; color: #990f3d; font-size: 0.875rem;">
+                                        📋 Report Dedication (Optional)
+                                    </label>
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                                        <div>
+                                            <label style="display: block; font-size: 0.75rem; color: #66635f; margin-bottom: 0.25rem;">Name</label>
+                                            <input 
+                                                type="text" 
+                                                placeholder="e.g., John Smith"
+                                                value="${state.dedication.name}"
+                                                oninput="state.dedication.name = this.value; render();"
+                                                ${state.analyzing ? 'disabled' : ''}
+                                                style="width: 100%; padding: 0.5rem; border: 1px solid #d4af37; border-radius: 6px; font-size: 0.875rem;"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style="display: block; font-size: 0.75rem; color: #66635f; margin-bottom: 0.25rem;">Designation</label>
+                                            <input 
+                                                type="text" 
+                                                placeholder="e.g., VP of Procurement"
+                                                value="${state.dedication.designation}"
+                                                oninput="state.dedication.designation = this.value; render();"
+                                                ${state.analyzing ? 'disabled' : ''}
+                                                style="width: 100%; padding: 0.5rem; border: 1px solid #d4af37; border-radius: 6px; font-size: 0.875rem;"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label style="display: block; font-size: 0.75rem; color: #66635f; margin-bottom: 0.25rem;">Organization</label>
+                                            <input 
+                                                type="text" 
+                                                placeholder="e.g., Walmart Canada"
+                                                value="${state.dedication.organization}"
+                                                oninput="state.dedication.organization = this.value; render();"
+                                                ${state.analyzing ? 'disabled' : ''}
+                                                style="width: 100%; padding: 0.5rem; border: 1px solid #d4af37; border-radius: 6px; font-size: 0.875rem;"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: #66635f; margin-top: 0.75rem;">
+                                        Dedication will appear on the report header and PDF export
+                                    </div>
+                                </div>
+                            ` : ''}
+                        ` : ''}
+                        </div>
+                        <button onclick="runAnalysis()" ${state.analyzing || !state.sku.category ? 'disabled' : ''} class="btn-primary" style="width: 100%;">
+                            ${state.analyzing ? `<span class="loading"></span> Analyzing...` : 'Generate Deep Intelligence Report'}
+                        </button>
+                        
+                        ${state.analyzing ? `
+                            <div style="background: white; border: 2px solid #d4af37; border-radius: 16px; padding: 1.5rem; margin-top: 1rem;">
+                                <h3 style="font-size: 1.125rem; font-weight: 700; color: #990f3d; margin-bottom: 1rem;">Analysis in Progress</h3>
+                                
+                                <div style="margin-bottom: 1rem; padding: 1rem; background: ${state.agentProgress.agent1 === 'complete' ? '#f0fdf4' : state.agentProgress.agent1 === 'running' ? '#fff9e6' : '#f8f9fa'}; border-radius: 12px; border: 2px solid ${state.agentProgress.agent1 === 'complete' ? '#10b981' : state.agentProgress.agent1 === 'running' ? '#d4af37' : '#e9ecef'};">
+                                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
+                                        <div style="font-size: 1.5rem;">${state.agentProgress.agent1 === 'complete' ? '✅' : state.agentProgress.agent1 === 'running' ? '⏳' : '⏸️'}</div>
+                                        <div style="flex: 1;">
+                                            <div style="font-weight: 700; color: ${state.agentProgress.agent1 === 'complete' ? '#10b981' : '#33302e'};">Agent 1: Geopolitical Intelligence</div>
+                                            <div style="font-size: 0.875rem; color: #66635f;">
+                                                ${state.agentProgress.agent1 === 'complete' ? 'Complete - Supply chain analysis ready' : state.agentProgress.agent1 === 'running' ? 'Mapping geopolitical vulnerabilities...' : 'Queued'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div style="margin-bottom: 1rem; padding: 1rem; background: ${state.agentProgress.agent2 === 'complete' ? '#f0fdf4' : state.agentProgress.agent2 === 'running' ? '#fff9e6' : '#f8f9fa'}; border-radius: 12px; border: 2px solid ${state.agentProgress.agent2 === 'complete' ? '#10b981' : state.agentProgress.agent2 === 'running' ? '#d4af37' : '#e9ecef'};">
+                                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
+                                        <div style="font-size: 1.5rem;">${state.agentProgress.agent2 === 'complete' ? '✅' : state.agentProgress.agent2 === 'running' ? '⏳' : '⏸️'}</div>
+                                        <div style="flex: 1;">
+                                            <div style="font-weight: 700; color: ${state.agentProgress.agent2 === 'complete' ? '#10b981' : '#33302e'};">Agent 2: Consumer Behavior</div>
+                                            <div style="font-size: 0.875rem; color: #66635f;">
+                                                ${state.agentProgress.agent2 === 'complete' ? 'Complete - Demand forecast ready' : state.agentProgress.agent2 === 'running' ? 'Analyzing market behavior... (~2 min)' : 'Waiting for Agent 1'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div style="margin-bottom: 0; padding: 1rem; background: ${state.agentProgress.agent3 === 'complete' ? '#f0fdf4' : state.agentProgress.agent3 === 'running' ? '#fff9e6' : '#f8f9fa'}; border-radius: 12px; border: 2px solid ${state.agentProgress.agent3 === 'complete' ? '#10b981' : state.agentProgress.agent3 === 'running' ? '#d4af37' : '#e9ecef'};">
+                                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
+                                        <div style="font-size: 1.5rem;">${state.agentProgress.agent3 === 'complete' ? '✅' : state.agentProgress.agent3 === 'running' ? '⏳' : '⏸️'}</div>
+                                        <div style="flex: 1;">
+                                            <div style="font-weight: 700; color: ${state.agentProgress.agent3 === 'complete' ? '#10b981' : '#33302e'};">Agent 3: Financial Strategy</div>
+                                            <div style="font-size: 0.875rem; color: #66635f;">
+                                                ${state.agentProgress.agent3 === 'complete' ? 'Complete - Recommendations ready' : state.agentProgress.agent3 === 'running' ? 'Calculating cost scenarios... (~2 min)' : 'Waiting for Agent 2'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    ${renderContent()}
+                    
+                    <!-- Footer Buttons -->
+                    <div style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid rgba(212,175,55,0.2); display: flex; gap: 1rem; justify-content: center;">
+                        <button onclick="state.showHowItWorks = true; render();" style="background: white; border: 2px solid #d4af37; color: #990f3d; padding: 0.75rem 1.5rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.875rem;">
+                            ⚙️ How It Works
+                        </button>
+                        <button onclick="state.showAbout = true; render();" style="background: white; border: 2px solid #d4af37; color: #990f3d; padding: 0.75rem 1.5rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.875rem;">
+                            👤 About
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- How It Works Modal -->
+                ${state.showHowItWorks ? `
+                    <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 2rem;" onclick="state.showHowItWorks = false; render();">
+                        <div onclick="event.stopPropagation();" style="background: #faf8f5; border-radius: 24px; max-width: 900px; max-height: 90vh; overflow-y: auto; padding: 3rem; position: relative;">
+                            <button onclick="state.showHowItWorks = false; render();" style="position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: none; font-size: 2rem; cursor: pointer; color: #66635f;">×</button>
+                            
+                            <h2 style="font-size: 2rem; font-weight: 900; color: #990f3d; margin-bottom: 1rem;">⚙️ How SourceIntel Works</h2>
+                            <p style="font-size: 1rem; color: #66635f; margin-bottom: 2rem;">Multi-agent AI architecture for strategic procurement intelligence</p>
+                            
+                            <div style="background: white; border: 3px solid #d4af37; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+                                <h3 style="font-size: 1.25rem; font-weight: 700; color: #990f3d; margin-bottom: 1rem;">🎯 The Three-Agent System</h3>
+                                <p style="margin-bottom: 1.5rem; line-height: 1.6;">SourceIntel uses three specialized AI agents that work in parallel to analyze your SKU from different strategic angles:</p>
+                                
+                                <div style="margin-bottom: 1.5rem; padding: 1.5rem; background: rgba(153,15,61,0.05); border-left: 4px solid #990f3d; border-radius: 8px;">
+                                    <div style="font-weight: 700; font-size: 1.125rem; margin-bottom: 0.5rem;">🌍 Agent 1: Geopolitical Intelligence</div>
+                                    <div style="font-size: 0.875rem; color: #66635f; margin-bottom: 0.75rem;"><strong>Runtime:</strong> ~2 minutes | <strong>Searches web:</strong> Yes</div>
+                                    <p style="line-height: 1.6; margin-bottom: 0.75rem;"><strong>Mission:</strong> Maps 2nd and 3rd order supply chain impacts from global events.</p>
+                                    <p style="line-height: 1.6; margin-bottom: 0.75rem;"><strong>Example:</strong> "Strait of Hormuz blockade → Ammonia shortage → Fertilizer crisis → Wheat yields drop → YOUR flour costs spike 40%"</p>
+                                    <p style="line-height: 1.6;"><strong>Output:</strong> Critical risk assessment, supply chain vulnerability maps, raw material dependencies</p>
+                                </div>
+                                
+                                <div style="margin-bottom: 1.5rem; padding: 1.5rem; background: rgba(99,102,241,0.05); border-left: 4px solid #6366f1; border-radius: 8px;">
+                                    <div style="font-weight: 700; font-size: 1.125rem; margin-bottom: 0.5rem;">🧠 Agent 2: Behavioral Economics</div>
+                                    <div style="font-size: 0.875rem; color: #66635f; margin-bottom: 0.75rem;"><strong>Runtime:</strong> ~2 minutes | <strong>Searches web:</strong> No</div>
+                                    <p style="line-height: 1.6; margin-bottom: 0.75rem;"><strong>Mission:</strong> Analyzes how YOUR customers will respond to price shocks, shortages, or substitutes.</p>
+                                    <p style="line-height: 1.6; margin-bottom: 0.75rem;"><strong>Example:</strong> "If flour costs spike 40%, will consumers switch to rice? Or pay the premium?"</p>
+                                    <p style="line-height: 1.6;"><strong>Output:</strong> Demand forecast, consumer sentiment, price elasticity, behavioral insights</p>
+                                </div>
+                                
+                                <div style="padding: 1.5rem; background: rgba(212,175,55,0.05); border-left: 4px solid #d4af37; border-radius: 8px;">
+                                    <div style="font-weight: 700; font-size: 1.125rem; margin-bottom: 0.5rem;">💰 Agent 3: Financial Strategy</div>
+                                    <div style="font-size: 0.875rem; color: #66635f; margin-bottom: 0.75rem;"><strong>Runtime:</strong> ~2 minutes | <strong>Searches web:</strong> No</div>
+                                    <p style="line-height: 1.6; margin-bottom: 0.75rem;"><strong>Mission:</strong> Calculates the "So What" — specific actions YOU should take NOW.</p>
+                                    <p style="line-height: 1.6; margin-bottom: 0.75rem;"><strong>Example:</strong> "Lock 24-month contracts at $X/ton before Q2 price spike. Estimated savings: $2.5M"</p>
+                                    <p style="line-height: 1.6;"><strong>Output:</strong> Cost scenarios, hedging recommendations, ROI calculations, risk matrix</p>
+                                </div>
+                            </div>
+                            
+                            <div style="background: white; border: 3px solid #6366f1; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+                                <h3 style="font-size: 1.25rem; font-weight: 700; color: #6366f1; margin-bottom: 1rem;">🚀 What Makes This Different?</h3>
+                                <ul style="line-height: 1.8; padding-left: 1.5rem;">
+                                    <li><strong>Web Search Integration:</strong> Agent 1 searches live news, geopolitical databases, and Polymarket prediction markets</li>
+                                    <li><strong>Probability Scoring:</strong> Every insight tagged as [FACT], [INTERPRETATION], or [ASSUMPTION] with 0-100% probability</li>
+                                    <li><strong>Stakeholder Perspective:</strong> Framed from YOUR company's viewpoint (Canadian, US, or Global operations)</li>
+                                    <li><strong>No Hallucination:</strong> Agents cite sources, show reasoning chains, admit uncertainty</li>
+                                </ul>
+                            </div>
+                            
+                            <div style="background: white; border: 3px solid #10b981; border-radius: 16px; padding: 2rem;">
+                                <h3 style="font-size: 1.25rem; font-weight: 700; color: #10b981; margin-bottom: 1rem;">💡 With 10x Token Budget, We'd Add:</h3>
+                                <ul style="line-height: 1.8; padding-left: 1.5rem;">
+                                    <li><strong>Agent 4: Regulatory & Compliance</strong> — FDA approvals, tariffs, ESG mandates</li>
+                                    <li><strong>Agent 5: Competitive Intelligence</strong> — What are competitors doing? Merger impacts?</li>
+                                    <li><strong>Agent 6: Scenario Planning</strong> — Best case, worst case, black swan events</li>
+                                    <li><strong>Agent 7: Historical Pattern Matching</strong> — "Last time this happened in 2008..."</li>
+                                    <li><strong>Multi-SKU Comparison:</strong> Analyze 10 SKUs simultaneously, find portfolio optimization opportunities</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+                
+                <!-- About Modal -->
+                ${state.showAbout ? `
+                    <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 2rem;" onclick="state.showAbout = false; render();">
+                        <div onclick="event.stopPropagation();" style="background: #faf8f5; border-radius: 24px; max-width: 600px; padding: 3rem; position: relative;">
+                            <button onclick="state.showAbout = false; render();" style="position: absolute; top: 1.5rem; right: 1.5rem; background: none; border: none; font-size: 2rem; cursor: pointer; color: #66635f;">×</button>
+                            
+                            <h2 style="font-size: 2rem; font-weight: 900; color: #990f3d; margin-bottom: 1rem;">👤 About SourceIntel</h2>
+                            
+                            <div style="background: white; border: 3px solid #d4af37; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+                                <h3 style="font-size: 1.25rem; font-weight: 700; color: #990f3d; margin-bottom: 1rem;">Created By</h3>
+                                <p style="font-size: 1.125rem; font-weight: 700; color: #33302e; margin-bottom: 0.5rem;">Piyush H Monga</p>
+                                <p style="color: #66635f; line-height: 1.6; margin-bottom: 1rem;">Strategic Procurement Intelligence • AI-Powered Decision Tools</p>
+                            </div>
+                            
+                            <div style="background: white; border: 2px solid #f0e6d6; border-radius: 16px; padding: 2rem; margin-bottom: 2rem;">
+                                <h3 style="font-size: 1.125rem; font-weight: 700; color: #990f3d; margin-bottom: 1rem;">Technology Stack</h3>
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                                    <span style="background: #f0fdf4; border: 2px solid #10b981; color: #059669; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.875rem;">Claude Sonnet 4</span>
+                                    <span style="background: #eff6ff; border: 2px solid #3b82f6; color: #1d4ed8; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.875rem;">React</span>
+                                    <span style="background: #fef3c7; border: 2px solid #f59e0b; color: #b45309; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.875rem;">Web Search API</span>
+                                    <span style="background: #fce7f3; border: 2px solid #ec4899; color: #be185d; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.875rem;">Polymarket</span>
+                                </div>
+                            </div>
+                            
+                            <div style="background: linear-gradient(135deg, #990f3d, #7c0a2e); color: white; border-radius: 16px; padding: 2rem; text-align: center;">
+                                <p style="font-size: 1.125rem; font-weight: 700; margin-bottom: 0.5rem;">Strategic Intelligence for Sourcing Leaders</p>
+                                <p style="font-size: 0.875rem; opacity: 0.9;">Built for Big 4 consulting excellence</p>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        function renderSelect(field, label, options, value, enabled) {
+            return `<select onchange="handleSelect('${field}', this.value)" ${!enabled ? 'disabled' : ''}>
+                <option value="">${label}</option>
+                ${options.map(opt => `<option value="${opt}" ${value === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+            </select>`;
+        }
+
+        function getSubcats() { return state.sku.category ? Object.keys(skuData[state.sku.category] || {}) : []; }
+        function getBrands() { return state.sku.category && state.sku.subcategory ? Object.keys(skuData[state.sku.category]?.[state.sku.subcategory] || {}) : []; }
+        function getProducts() { return state.sku.category && state.sku.subcategory && state.sku.brand ? Object.keys(skuData[state.sku.category]?.[state.sku.subcategory]?.[state.sku.brand] || {}) : []; }
+
+        function handleSelect(field, value) {
+            if (field === 'category') {
+                state.sku = {category: value, subcategory: '', brand: '', product: '', packSize: ''};
+            } else if (field === 'subcategory') {
+                state.sku.subcategory = value;
+                state.sku.brand = state.sku.product = state.sku.location = '';
+            } else if (field === 'brand') {
+                state.sku.brand = value;
+                state.sku.product = state.sku.location = '';
+            } else if (field === 'product') {
+                state.sku.product = value;
+                state.sku.location = '';
+            } else {
+                state.sku[field] = value;
+            }
+            render();
+        }
+
+        function renderContent() {
+            if (state.activeTab === 'history') return renderHistory();
+            
+            if (!state.result) {
+                return `
+                    <div class="glass-card" style="padding: 6rem 2rem; text-align: center;">
+                        <div style="font-size: 5rem; margin-bottom: 1.5rem; opacity: 0.5;">🧠</div>
+                        <p style="font-size: 1.25rem; color: #66635f; font-weight: 600;">Select a product to generate deep intelligence</p>
+                        <p style="font-size: 0.875rem; color: #999; margin-top: 0.5rem;">2nd-order impact analysis • Polymarket early warning • Fact-tagged insights</p>
+                    </div>
+                `;
+            }
+
+            return renderReport();
+        }
+
+        function renderHistory() {
+            if (state.history.length === 0) {
+                return `
+                    <div class="glass-card" style="padding: 6rem 2rem; text-align: center;">
+                        <div style="font-size: 5rem; margin-bottom: 1.5rem; opacity: 0.5;">🕐</div>
+                        <p style="font-size: 1.25rem; color: #66635f;">No analyses yet</p>
+                    </div>
+                `;
+            }
+
+            return state.history.map(h => {
+                const d = new Date(h.timestamp);
+                return `
+                    <div class="glass-card" style="padding: 1.5rem; margin-bottom: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div style="flex: 1;">
+                                <h3 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 0.75rem;">${h.sku}</h3>
+                                <div style="font-size: 0.875rem; color: #66635f;">${d.toLocaleDateString()} ${d.toLocaleTimeString()} | ${h.overallConfidence}% Probability</div>
+                            </div>
+                            <div style="display: flex; gap: 0.75rem;">
+                                <button onclick="loadAnalysisFromHistory('${h.timestamp}')" style="background: linear-gradient(135deg, #990f3d, #7c0a2e); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 600; cursor: pointer;">View</button>
+                                <button onclick="exportDashboardFromHistory('${h.timestamp}')" style="background: linear-gradient(135deg, #d4af37, #b8941f); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 600; cursor: pointer;">📊 Dashboard</button>
+                                <button onclick="exportPDFFromHistory('${h.timestamp}')" style="background: white; color: #990f3d; border: 2px solid #d4af37; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">📄 Export PDF</button>
+                                <button onclick="deleteAnalysis('${h.timestamp}')" style="background: rgba(239,68,68,0.2); color: #ef4444; border: none; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 600; cursor: pointer;">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderReport() {
+            const geo = state.result.geopolitical;
+            const beh = state.result.behavioral;
+            const fin = state.result.financial;
+            const poly = state.result.polymarket || [];
+
+            return `
+                <div style="display: grid; gap: 1.5rem;">
+                    
+                    <!-- Export Buttons -->
+                    <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+                        <button onclick="exportDashboard()" class="btn-primary" style="display: flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #d4af37, #b8941f);">
+                            <span>📊</span>
+                            <span>Interactive Dashboard</span>
+                        </button>
+                        <button onclick="exportPDF()" class="btn-primary" style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span>📄</span>
+                            <span>Export as PDF</span>
+                        </button>
+                    </div>
+
+                    <!-- Header -->
+                    <div class="glass-card" style="padding: 2rem;">
+                        <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 0.5rem;">${state.result.sku}</h2>
+                        <div style="font-size: 0.875rem; color: #66635f;">Analysis: ${state.result.skuAnalyzed} | Probability: ${state.result.overallConfidence}%</div>
+                        
+                        ${state.result.dedication && (state.result.dedication.name || state.result.dedication.designation || state.result.dedication.organization) ? `
+                            <div style="margin-top: 1.5rem; padding: 1rem; background: linear-gradient(135deg, rgba(153,15,61,0.05), rgba(212,175,55,0.05)); border-left: 4px solid #d4af37; border-radius: 8px;">
+                                <div style="font-size: 0.75rem; color: #990f3d; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">Prepared For:</div>
+                                ${state.result.dedication.name ? `<div style="font-weight: 700; color: #33302e; font-size: 1.125rem;">${state.result.dedication.name}</div>` : ''}
+                                ${state.result.dedication.designation ? `<div style="color: #66635f; font-size: 0.875rem; margin-top: 0.25rem;">${state.result.dedication.designation}</div>` : ''}
+                                ${state.result.dedication.organization ? `<div style="color: #990f3d; font-weight: 600; font-size: 0.875rem; margin-top: 0.25rem;">${state.result.dedication.organization}</div>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Executive Summary KPIs -->
+                    <div class="glass-card" style="padding: 2rem;">
+                        <h3 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 1.5rem; color: #990f3d;">📊 Executive Summary</h3>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+                            <div style="background: linear-gradient(135deg, #990f3d, #7c0a2e); padding: 1.5rem; border-radius: 16px; text-align: center;">
+                                <div style="font-size: 0.75rem; color: rgba(255,255,255,0.7); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Risk Level</div>
+                                <div style="font-size: 2rem; font-weight: 900; color: white;">${geo.overallRiskLevel || 'NORMAL'}</div>
+                            </div>
+                            <div style="background: linear-gradient(135deg, #d4af37, #b8941f); padding: 1.5rem; border-radius: 16px; text-align: center;">
+                                <div style="font-size: 0.75rem; color: rgba(255,255,255,0.9); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Cost Impact</div>
+                                <div style="font-size: 2rem; font-weight: 900; color: white;">${fin.costImpact?.likelyCase || 'N/A'}</div>
+                            </div>
+                            <div style="background: linear-gradient(135deg, #6366f1, #4f46e5); padding: 1.5rem; border-radius: 16px; text-align: center;">
+                                <div style="font-size: 0.75rem; color: rgba(255,255,255,0.7); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Probability</div>
+                                <div style="font-size: 2rem; font-weight: 900; color: white;">${state.result.overallConfidence}%</div>
+                            </div>
+                            <div style="background: linear-gradient(135deg, #10b981, #059669); padding: 1.5rem; border-radius: 16px; text-align: center;">
+                                <div style="font-size: 0.75rem; color: rgba(255,255,255,0.7); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">Critical Risks</div>
+                                <div style="font-size: 2rem; font-weight: 900; color: white;">${(geo.criticalRisks || []).length}</div>
+                            </div>
+                        </div>
+
+                        <div style="background: rgba(212,175,55,0.1); border: 2px solid #d4af37; border-radius: 16px; padding: 1.5rem;">
+                            <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 1rem; color: #990f3d;">🎯 TOP 3 STRATEGIC ACTIONS</h4>
+                            ${(fin.recommendations || []).slice(0, 3).map((rec, idx) => `
+                                <div style="display: flex; gap: 1rem; margin-bottom: ${idx < 2 ? '1rem' : '0'}; padding-bottom: ${idx < 2 ? '1rem' : '0'}; border-bottom: ${idx < 2 ? '1px solid rgba(212,175,55,0.3)' : 'none'};">
+                                    <div style="background: linear-gradient(135deg, #990f3d, #7c0a2e); color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0;">${idx + 1}</div>
+                                    <div style="flex: 1;">
+                                        <div style="font-weight: 700; color: #33302e; margin-bottom: 0.25rem;">${rec.action}</div>
+                                        <div style="font-size: 0.875rem; color: #66635f;">${rec.rationale.substring(0, 120)}${rec.rationale.length > 120 ? '...' : ''}</div>
+                                        <div style="margin-top: 0.5rem;">
+                                            <span style="background: ${rec.priority === 'HIGH' ? '#ef4444' : rec.priority === 'MEDIUM' ? '#f97316' : '#10b981'}; color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">${rec.priority}</span>
+                                            <span style="margin-left: 0.5rem; font-size: 0.875rem; color: #10b981; font-weight: 700;">${rec.estimatedSavings}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- Polymarket Early Warning -->
+                    ${poly.length > 0 ? `
+                        <div class="polymarket-card">
+                            <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem;">⚠️ EARLY WARNING: Prediction Markets</h3>
+                            <p style="font-size: 0.875rem; color: #66635f; margin-bottom: 1.5rem;">Real money bets showing elevated geopolitical risk probabilities</p>
+                            ${poly.map(p => `
+                                <div style="background: #f9f6f0; padding: 1rem; border-radius: 12px; margin-bottom: 1rem; border-left: 3px solid ${p.prob > 70 ? '#ef4444' : '#f97316'};">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <div style="flex: 1; font-weight: 600; color: #33302e;">${p.title} ${p.prob > 70 ? '⭐' : ''}</div>
+                                        <div style="background: ${p.prob > 70 ? '#ef4444' : '#f97316'}; color: white; padding: 6px 14px; border-radius: 8px; font-weight: 700; margin-left: 1rem;">${p.prob}%</div>
+                                    </div>
+                                    ${p.prob > 70 ? '<div style="font-size: 0.75rem; color: #ef4444; margin-top: 0.5rem; font-weight: 600;">⚠️ HIGH PROBABILITY - Immediate strategic response required</div>' : ''}
+                                </div>
+                            `).join('')}
+                            <div style="font-size: 0.75rem; color: #999; margin-top: 1rem;">⭐ = >70% probability | Source: Polymarket real-money prediction markets</div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Supply Chain Maps -->
+                    <div class="glass-card" style="padding: 2rem;">
+                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1.5rem;">🌍 Supply Chain Vulnerability Maps</h3>
+                        
+                        <div style="margin-bottom: 1.5rem;">
+                            <div style="font-size: 0.875rem; font-weight: 600; color: rgba(255,255,255,0.7); margin-bottom: 0.75rem;">Critical Commodities</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                                ${geo.rawMaterials.map(m => `
+                                    <span style="background: rgba(99,102,241,0.2); color: #a5b4fc; padding: 8px 18px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; border: 1px solid rgba(99,102,241,0.3);">${m}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        ${(geo.supplyChainMaps || []).map(map => `
+                            <div style="margin-bottom: 1.5rem;">
+                                <div style="font-size: 0.875rem; font-weight: 700; color: #fbbf24; margin-bottom: 0.5rem;">Trigger: ${map.trigger}</div>
+                                <div class="chain">${map.chain}</div>
+                                <div style="display: flex; gap: 1rem; font-size: 0.8125rem; color: rgba(255,255,255,0.6);">
+                                    <span><strong>Timeline:</strong> ${map.timeline}</span>
+                                    <span><strong>Probability:</strong> ${map.confidence}%</span>
+                                    <span class="tag tag-${map.tag.toLowerCase()}">${map.tag}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+
+                        <h4 style="font-size: 1.0625rem; font-weight: 700; margin: 2rem 0 1rem;">Critical Risk Assessment</h4>
+                        ${(geo.criticalRisks || []).map(r => `
+                            <div class="risk-card" style="margin-bottom: 1.5rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                                    <h4 style="font-size: 1.0625rem; font-weight: 700;">${r.riskTitle} <span class="tag tag-${r.tag.toLowerCase()}">${r.tag}</span></h4>
+                                    <span style="background: #ef4444; color: white; padding: 6px 14px; border-radius: 10px; font-size: 0.75rem; font-weight: 700;">${r.severity} (${r.severityScore})</span>
+                                </div>
+                                <p style="margin-bottom: 1rem; color: rgba(255,255,255,0.8);">${r.fullAnalysis}</p>
+                                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; font-size: 0.8125rem;">
+                                    <div><strong>Impact:</strong> ${r.estimatedImpact}</div>
+                                    <div><strong>Timeline:</strong> ${r.timeline}</div>
+                                    <div><strong>Probability:</strong> ${r.confidence}%</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Behavioral -->
+                    <div class="glass-card" style="padding: 2rem;">
+                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1.5rem;">👥 Consumer Intelligence</h3>
+                        
+                        <div style="background: rgba(99,102,241,0.1); padding: 1.5rem; border-radius: 16px; margin-bottom: 1.5rem; border: 1px solid rgba(99,102,241,0.2);">
+                            <p style="margin-bottom: 1rem;">${beh.consumerSentiment}</p>
+                            <div style="display: flex; align-items: center; gap: 1rem;">
+                                <span style="font-weight: 700;">Demand Forecast:</span>
+                                <span style="background: ${beh.demandForecast.direction === 'increasing' ? '#10b981' : '#ef4444'}; color: white; padding: 8px 18px; border-radius: 10px; font-weight: 800;">
+                                    ${beh.demandForecast.direction.toUpperCase()} ${beh.demandForecast.magnitude}
+                                </span>
+                                <span style="font-size: 0.875rem; color: rgba(255,255,255,0.6);">${beh.demandForecast.confidence}% confidence</span>
+                            </div>
+                            ${beh.demandForecast.drivers ? `
+                                <div style="margin-top: 1rem; font-size: 0.875rem;">
+                                    <strong>Drivers:</strong> ${beh.demandForecast.drivers.join(', ')}
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        ${beh.behavioralInsights.map(i => `
+                            <div style="padding: 1rem; border-left: 3px solid #6366f1; margin-bottom: 1rem; background: rgba(99,102,241,0.05);">
+                                <div style="display: flex; justify-content: space-between; align-items: start;">
+                                    <p style="flex: 1;">${i.insight}</p>
+                                    <div style="display: flex; gap: 0.5rem; align-items: center; margin-left: 1rem;">
+                                        <span class="tag tag-${i.tag.toLowerCase()}">${i.tag}</span>
+                                        <span style="font-size: 0.75rem; color: rgba(255,255,255,0.5);">${i.confidence}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Financial -->
+                    <div class="glass-card" style="padding: 2rem;">
+                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1.5rem;">💰 Financial Impact & Strategic Actions</h3>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem;">
+                            ${[
+                                {label: 'BEST CASE', value: fin.costImpact.bestCase, color: '#10b981'},
+                                {label: 'LIKELY CASE', value: fin.costImpact.likelyCase, color: '#f97316'},
+                                {label: 'WORST CASE', value: fin.costImpact.worstCase, color: '#ef4444'}
+                            ].map(s => `
+                                <div style="background: rgba(99,102,241,0.05); padding: 1.25rem; border-radius: 16px; text-align: center; border: 1px solid rgba(99,102,241,0.1);">
+                                    <div style="font-size: 0.75rem; color: rgba(255,255,255,0.5); font-weight: 600; margin-bottom: 0.5rem;">${s.label}</div>
+                                    <div style="font-size: 1.75rem; font-weight: 900; color: ${s.color};">${s.value}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <h4 style="font-size: 1.0625rem; font-weight: 700; margin-bottom: 1rem;">Strategic Recommendations</h4>
+                        ${fin.recommendations.map(rec => {
+                            const savingsNum = parseFloat(rec.estimatedSavings.replace(/[^0-9.]/g, ''));
+                            const maxSavings = Math.max(...fin.recommendations.map(r => parseFloat(r.estimatedSavings.replace(/[^0-9.]/g, ''))));
+                            const impactPercent = (savingsNum / maxSavings) * 100;
+                            
+                            return `
+                                <div style="margin-bottom: 2rem; background: rgba(99,102,241,0.05); padding: 1.5rem; border-radius: 12px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                                        <div>
+                                            <h5 style="font-size: 1rem; font-weight: 700;">${rec.action} <span class="tag tag-${rec.tag.toLowerCase()}">${rec.tag}</span></h5>
+                                            <span style="background: ${rec.priority === 'HIGH' ? '#ef4444' : '#f97316'}; color: white; padding: 4px 12px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; margin-top: 0.5rem; display: inline-block;">${rec.priority} PRIORITY</span>
+                                        </div>
+                                        <div style="font-size: 1.5rem; color: #10b981; font-weight: 900;">${rec.estimatedSavings}</div>
+                                    </div>
+                                    <div class="progress-bar" style="margin-bottom: 1rem;">
+                                        <div class="progress-fill" style="width: ${impactPercent}%;"></div>
+                                    </div>
+                                    <p style="margin-bottom: 1rem; color: rgba(255,255,255,0.8);"><strong>Rationale:</strong> ${rec.rationale}</p>
+                                    <p style="font-size: 0.875rem; color: rgba(255,255,255,0.6);"><strong>Risk Mitigation:</strong> ${rec.riskMitigation}</p>
+                                    <div style="font-size: 0.75rem; color: rgba(255,255,255,0.5); margin-top: 0.75rem;">Implementation: ${rec.implementationDays} days | ${impactPercent.toFixed(0)}% of total value</div>
+                                </div>
+                            `;
+                        }).join('')}
+
+                        <h4 style="font-size: 1.0625rem; font-weight: 700; margin: 2rem 0 1rem;">Risk Matrix</h4>
+                        <table style="width: 100%; border-collapse: separate; border-spacing: 0 8px;">
+                            <thead>
+                                <tr style="font-size: 0.8125rem; color: rgba(255,255,255,0.5);">
+                                    <th style="text-align: left; padding-bottom: 1rem;">Risk</th>
+                                    <th style="text-align: center; padding-bottom: 1rem;">Probability</th>
+                                    <th style="text-align: center; padding-bottom: 1rem;">Impact</th>
+                                    <th style="text-align: left; padding-bottom: 1rem;">Mitigation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${fin.riskMatrix.map(r => `
+                                    <tr>
+                                        <td style="padding: 1rem; background: rgba(99,102,241,0.1); border-radius: 12px 0 0 12px; font-weight: 600;">${r.risk}</td>
+                                        <td style="padding: 1rem; background: rgba(99,102,241,0.1); text-align: center;">
+                                            <span style="background: ${r.probability === 'HIGH' ? '#ef4444' : r.probability === 'MEDIUM' ? '#f97316' : '#10b981'}; color: white; padding: 6px 16px; border-radius: 8px; font-size: 0.75rem; font-weight: 700;">${r.probability}</span>
+                                        </td>
+                                        <td style="padding: 1rem; background: rgba(99,102,241,0.1); text-align: center;">
+                                            <span style="background: ${r.impact === 'CRITICAL' ? '#ef4444' : r.impact === 'HIGH' ? '#f97316' : '#10b981'}; color: white; padding: 6px 16px; border-radius: 8px; font-size: 0.75rem; font-weight: 700;">${r.impact}</span>
+                                        </td>
+                                        <td style="padding: 1rem; background: rgba(99,102,241,0.1); border-radius: 0 12px 12px 0; color: rgba(255,255,255,0.7);">${r.mitigation}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initApp() {
+            const key = document.getElementById('apiKey').value;
+            if (key.startsWith('sk-ant-')) {
+                state.apiKey = key;
+                state.showSetup = false;
+                loadHistory();
+                render();
+            } else {
+                alert('Please enter a valid Anthropic API key');
+            }
+        }
+
+        loadHistory();
+        render();
+    </script>
+</body>
+</html>
